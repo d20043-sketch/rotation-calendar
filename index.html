@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotation Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column. Pick groups -> see exactly what you will get -> download. Preview is the audit trail. */
+:root {
+  --bg: #F2F6F7; --surface: #FFFFFF; --fg: #14262B; --muted: #55696F; --line: #D3DEE1;
+  --accent: #0B7A86; --accent-fg: #FFFFFF; --accent-soft: #DDF0F2;
+  --warn-bg: #FFF4DB; --warn-fg: #6B4A00; --warn-line: #E8CF8E;
+  --c-cohc: #2D6CC0; --c-os: #B23B4A; --c-aoh: #17805E; --c-atc: #7650B5; --c-rp: #6B7A80;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1A1D; --surface: #152428; --fg: #E4EEF0; --muted: #98ADB3; --line: #263A3F;
+    --accent: #4FC3CF; --accent-fg: #07262A; --accent-soft: #17383D;
+    --warn-bg: #3A2F12; --warn-fg: #F3D58B; --warn-line: #5C4A1B;
+    --c-cohc: #6FA3EA; --c-os: #E47F8B; --c-aoh: #4CC49B; --c-atc: #AE92E6; --c-rp: #98ADB3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1A1D; --surface: #152428; --fg: #E4EEF0; --muted: #98ADB3; --line: #263A3F;
+  --accent: #4FC3CF; --accent-fg: #07262A; --accent-soft: #17383D;
+  --warn-bg: #3A2F12; --warn-fg: #F3D58B; --warn-line: #5C4A1B;
+  --c-cohc: #6FA3EA; --c-os: #E47F8B; --c-aoh: #4CC49B; --c-atc: #AE92E6; --c-rp: #98ADB3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body);
+  padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.01em; }
+h2 { font-size: 1.1rem; }
+.sub { color: var(--muted); margin: 6px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+.label { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 8px; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips label { min-width: 44px; text-align: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-weight: 600; background: var(--bg); }
+.chips input:checked + label { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.chips input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+.adv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; align-items: center; }
+.opts label { display: flex; gap: 8px; align-items: center; }
+.action { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.count { font-family: var(--font-display); font-size: 1.15rem; }
+.count small { display: block; font-family: var(--font-body); font-size: .85rem; color: var(--muted); font-weight: 400; }
+button { font: inherit; font-weight: 600; border-radius: 8px; padding: 11px 18px; cursor: pointer; border: 1px solid var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-fg); }
+button.ghost { background: transparent; color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.status { font-size: .85rem; color: var(--muted); min-height: 1.3em; width: 100%; }
+.notice { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 12px; font-size: .9rem; }
+.notice + .notice { margin-top: 8px; }
+.notice b { font-weight: 600; }
+.week { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.week:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.wh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 6px; }
+.wh .n { font-family: var(--font-display); font-weight: 700; }
+.wh .d { color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.tag { font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.day { display: grid; grid-template-columns: 76px 1fr; gap: 10px; padding: 5px 0; align-items: start; }
+.day .dt { color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.ev { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: baseline; border-left: 3px solid var(--c); padding-left: 9px; margin-bottom: 4px; }
+.ev .tm { font-variant-numeric: tabular-nums; font-size: .86rem; color: var(--muted); }
+.ev .ti { min-width: 0; overflow-wrap: anywhere; }
+.ev.fix .ti::after { content: " (typo corrected)"; color: var(--warn-fg); font-size: .8rem; }
+.none { color: var(--muted); font-size: .9rem; }
+.hol { color: var(--muted); font-size: .9rem; font-style: italic; }
+.rp { --c: var(--c-rp); } .cohc { --c: var(--c-cohc); } .os { --c: var(--c-os); } .aoh { --c: var(--c-aoh); } .atc { --c: var(--c-atc); }
+.tag.cohc { color: var(--c-cohc); } .tag.os { color: var(--c-os); } .tag.aoh { color: var(--c-aoh); } .tag.atc { color: var(--c-atc); } .tag.rp { color: var(--c-rp); }
+@media (max-width: 480px) { .day { grid-template-columns: 1fr; gap: 2px; } .ev { grid-template-columns: 1fr; gap: 0; } }
+.foot { color: var(--muted); font-size: .82rem; }
+.foot ul { margin: 6px 0 0; padding-left: 18px; }
+
+[hidden] { display: none !important; }
+.viewhead { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.viewhead .chips label { padding: 6px 14px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 10px; font-size: .82rem; }
+.chip { --c: var(--c-rp); display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: .78rem; font-weight: 600; line-height: 1.5; color: var(--fg);
+  background: color-mix(in srgb, var(--c) 20%, transparent); border-left: 3px solid var(--c); white-space: nowrap; }
+.chip.cohc { --c: var(--c-cohc); } .chip.os { --c: var(--c-os); } .chip.aoh { --c: var(--c-aoh); } .chip.atc { --c: var(--c-atc); } .chip.rp { --c: var(--c-rp); }
+.gridscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table.grid { border-collapse: collapse; width: 100%; min-width: 640px; table-layout: fixed; }
+.grid th, .grid td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 4px 5px; vertical-align: top; text-align: left; font-weight: 400; }
+.grid tr > :last-child { border-right: 0; } .grid tbody tr:last-child > * { border-bottom: 0; }
+.grid thead th { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg); font-weight: 600; }
+.grid th.wk { width: 86px; background: var(--bg); position: sticky; left: 0; z-index: 1; font-size: .82rem; }
+.grid th.wk b { display: block; font-family: var(--font-display); font-size: .95rem; }
+.grid th.wk span { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.grid td.dcell { height: 76px; padding: 3px 4px; }
+.dn { display: block; font-size: .68rem; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.slot { min-height: 24px; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.slot + .slot { border-top: 1px dashed var(--line); }
+.grid td.hol { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--muted) 14%, transparent) 6px 12px); }
+.grid td.hol .ht { color: var(--muted); font-size: .76rem; font-style: italic; }
+.grid td.gap { color: var(--muted); font-style: italic; font-size: .85rem; text-align: center; background: var(--bg); padding: 8px; }
+.grid td.rsr { padding: 8px 10px; }
+.lookup { display: flex; gap: 10px; flex-wrap: wrap; }
+.lookup input { flex: 1 1 180px; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; text-transform: uppercase; }
+.lookup input::placeholder { text-transform: none; color: var(--muted); }
+.lookup input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lkmsg { margin: 10px 0 0; font-size: .9rem; color: var(--muted); }
+.lkmsg.ok { color: var(--fg); } .lkmsg.warn { color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-line); padding: 8px 10px; border-radius: 8px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.modebar { width: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.modebar .chips label { padding: 6px 14px; min-width: 0; font-weight: 500; }
+.split { width: 100%; }
+.srow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.srow:first-of-type { border-top: 0; }
+.srow .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--c); flex: none; }
+.srow .nm { flex: 1 1 160px; min-width: 0; font-weight: 600; }
+.srow .nm small { display: block; font-weight: 400; color: var(--muted); }
+.srow button { padding: 7px 14px; }
+.revhead { font-family: var(--font-display); font-size: 1.05rem; }
+.revhead b { font-weight: 700; }
+.revnote { margin: 8px 0 0; font-size: .92rem; }
+.chg { margin: 8px 0 0; padding-left: 18px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.chg li { margin: 2px 0; } .chg .rm { color: var(--muted); text-decoration: line-through; }
+details.hist { margin-top: 10px; } details.hist summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+details.hist ol { margin: 8px 0 0; padding-left: 20px; font-size: .9rem; } details.hist li { margin: 6px 0; }
+.sublinks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+a.lbtn, button.lbtn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: .9rem; text-decoration: none; cursor: pointer; }
+a.lbtn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+a.lbtn:focus-visible, button.lbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Rotation Calendar</h1>
+    <p class="sub" id="semester"></p>
+  </header>
+
+  <section class="card" id="revCard" aria-labelledby="revh">
+    <span class="label" id="revh">Timetable version</span>
+    <div id="revBody"></div>
+    <div id="revChanges"></div>
+    <details class="hist" id="revHist"><summary id="revHistSum">Revision history</summary><ol id="revList"></ol></details>
+  </section>
+
+  <section class="card" id="lookupCard" hidden aria-labelledby="lkh">
+    <span class="label" id="lkh">Find your group by registration number</span>
+    <form id="lookupForm" class="lookup" autocomplete="off">
+      <input id="regInput" type="text" inputmode="text" placeholder="D/YY/NNN" aria-describedby="lkMsg" autocapitalize="characters" spellcheck="false">
+      <button class="primary" type="submit">Find my group</button>
+    </form>
+    <p class="lkmsg" id="lkMsg" aria-live="polite">Special-admission numbers include SP, written like D/YY/SP/NNN. Nothing you type is stored or sent anywhere. The page holds no names.</p>
+  </section>
+
+  <section class="card" aria-labelledby="pick">
+    <div class="row">
+      <div>
+        <span class="label" id="pick">Main group</span>
+        <div class="chips" id="mainChips" role="radiogroup" aria-labelledby="pick"></div>
+      </div>
+      <div>
+        <span class="label" id="picksub">AOH sub-group</span>
+        <div class="chips" id="subChips" role="radiogroup" aria-labelledby="picksub"></div>
+      </div>
+    </div>
+    <details id="advanced">
+      <summary>Different group in some rotations</summary>
+      <p class="none">By default every rotation uses your main group. Change one only if your group differs there.</p>
+      <div class="adv" id="advGrid"></div>
+    </details>
+    <div class="opts">
+      <label><input type="checkbox" id="optDC" checked> Include the data-collection week</label>
+      <label>Reminder
+        <select id="optRem" style="width:auto">
+          <option value="0">None</option><option value="15">15 min before</option>
+          <option value="30">30 min before</option><option value="60">1 hour before</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="card action" aria-live="polite">
+    <div class="count" id="count"></div>
+    <div class="btns" id="oneBtns">
+      <button class="primary" id="dl" type="button">Download .ics</button>
+      <button class="ghost" id="cp" type="button">Copy calendar text</button>
+      <button class="ghost" id="sh" type="button" hidden>Share / send to my phone</button>
+      <a class="lbtn" id="pdfLink" href="#" target="_blank" rel="noopener" hidden>Printable PDF (A4)</a>
+    </div>
+    <div class="modebar">
+      <span class="label" id="modeLbl" style="margin:0">Download as</span>
+      <div class="chips" id="modeChips" role="radiogroup" aria-labelledby="modeLbl"></div>
+    </div>
+    <div id="split" class="split" hidden>
+      <p class="none" style="margin:0 0 8px">Each rotation becomes its own calendar, so you can give it a colour and switch it on or off in your calendar app.</p>
+      <div id="splitRows"></div>
+      <button class="ghost" id="dlAll" type="button">Download all</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div id="clash" style="width:100%"></div>
+  </section>
+
+  <section class="card" id="subCard" aria-labelledby="subh">
+    <span class="label" id="subh">Subscribe instead (updates itself when the timetable is revised)</span>
+    <p class="none" id="subIntro" style="margin:0 0 8px"></p>
+    <div id="subRows"></div>
+  </section>
+
+  <section class="card" id="notesCard" hidden>
+    <h2 style="margin-bottom:10px">Check these against the notice board</h2>
+    <div id="notes"></div>
+  </section>
+
+  <section class="card">
+    <div class="viewhead">
+      <h2>What the calendar will contain</h2>
+      <div class="chips" id="viewChips" role="radiogroup" aria-label="View"></div>
+    </div>
+    <div id="grid"></div>
+    <div id="weeks" hidden></div>
+  </section>
+
+  <footer class="foot card">
+    <b>How this calendar is made.</b> Each event comes from one row of the timetable documents (named in its description).
+    Where the documents list nothing, the calendar stays empty: public holidays and Tuesday afternoons are free,
+    ATC research afternoons are left blank, and no make-up sessions are added.
+    <ul id="rules"></ul>
+    <div id="ver" style="margin-top:8px"></div>
+  </footer>
+</main>
+
+<script>
+/*
+ * Rotation calendar core. Pure functions, no DOM. Works in the browser and in Node (tests).
+ *
+ * Every event is produced from a row that exists in data/rotation.json (itself generated from
+ * the source documents). There is no fallback, no guessing and no "fill in the gaps" logic:
+ * if the data has no row for a day, the calendar has no event for that day.
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.RotationCore = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function weekdayOf(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // 0 = Monday
+  }
+  function addDays(iso, n) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  }
+  function prettyDate(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${DAY[weekdayOf(iso)]} ${d} ${MON[m - 1]}`;
+  }
+  const compact = (iso) => iso.replace(/-/g, "");
+
+  /**
+   * sel = { cohc:'B', oralSurgery:'B', aoh:'B', aohSub:'2', atc:'B' }
+   * opts = { dataCollection:true }
+   * Returns { events, days } where days lists every weekday of every week with what (if anything) is on it.
+   */
+  function buildEvents(data, sel, opts) {
+    opts = Object.assign({ dataCollection: true, revisions: true }, opts || {});
+    const R = data.rotations;
+    const holidays = new Set(data.holidays);
+    const freePm = new Set(data.free_afternoon_weekdays);
+    const events = [];
+    const weekOf = {};
+    data.weeks.forEach((w) => w.dates.forEach((d) => (weekOf[d] = w.week)));
+
+    function push(e) {
+      e.week = weekOf[e.date];
+      events.push(e);
+    }
+
+    // --- COHC and Oral Surgery: whole-group blocks, no sub-clinics in the source ----------------
+    [["COHC", "cohc", sel.cohc], ["OS", "oral_surgery", sel.oralSurgery]].forEach(([rk, wk, grp]) => {
+      const rot = R[rk];
+      data.weeks.forEach((w) => {
+        if (!w[wk].includes(grp)) return;
+        w.dates.forEach((d) => {
+          if (holidays.has(d)) return;
+          const src = `Main rotation grid (PDF p.2), week ${w.week}, ${rot.title} group ${grp}`;
+          push({ rotation: rk, date: d, session: "AM", start: rot.am[0], end: rot.am[1],
+                 title: rot.title, group: grp, source: src, note: `Group ${grp}`, short: rk === "OS" ? "Oral Surg" : "COHC", key: `${rk}-${d}-AM-${grp}` });
+          if (rot.pm && !freePm.has(weekdayOf(d))) {
+            push({ rotation: rk, date: d, session: "PM", start: rot.pm[0], end: rot.pm[1],
+                   title: rot.title, group: grp, source: src, note: `Group ${grp}`, short: rk === "OS" ? "Oral Surg" : "COHC", key: `${rk}-${d}-PM-${grp}` });
+          }
+        });
+      });
+    });
+
+    // --- AOH: one row per (date, session, department) in the roster ------------------------------
+    const aohLabel = sel.aoh + sel.aohSub;
+    data.aoh.forEach((e) => {
+      if (!e.groups.includes(aohLabel)) return;
+      const rot = R.AOH;
+      const t = e.session === "AM" ? rot.am : rot.pm;
+      const dept = data.aoh_depts[e.dept] || e.dept;
+      let desc = `Adult Oral Health Care 3 - ${dept}, sub-group ${aohLabel}. Source: AOH roster ${e.src} (printed "${e.raw}").`;
+      if (e.corrected) desc += ` NOTE: the roster printed ${e.corrected.from.join(",")} here; treated as a typo.`;
+      push({ rotation: "AOH", date: e.date, session: e.session, start: t[0], end: t[1],
+             title: `AOH - ${dept}`, group: aohLabel, source: desc, corrected: !!e.corrected,
+             short: "AOH " + (data.aoh_short[e.dept] || e.dept),
+             note: `Sub-group ${aohLabel}` + (e.corrected ? " (roster typo corrected)" : ""),
+             key: `AOH-${e.date}-${e.session}-${e.dept}-${aohLabel}` });
+    });
+
+    // --- ATC: one row per (date, Sp.C clinic, group). Research afternoons are intentionally not output.
+    data.atc.forEach((e) => {
+      if (e.group !== sel.atc) return;
+      const rot = R.ATC;
+      const c = data.atc_clinics[String(e.clinic)];
+      push({ rotation: "ATC", date: e.date, session: "AM", start: rot.am[0], end: rot.am[1],
+             title: `ATC - ${c.name}`, group: sel.atc, note: `Group ${sel.atc}`, short: "ATC " + c.short,
+             source: `Advanced Treatment Clinics 1, group ${sel.atc}. Source: ATC internal rotation table, ${e.src}.`,
+             key: `ATC-${e.date}-${e.clinic}-${sel.atc}` });
+    });
+
+    // --- Data collection week (everyone) ---------------------------------------------------------
+    if (opts.dataCollection && data.data_collection) {
+      const dc = data.data_collection;
+      events.push({ rotation: "RP", date: dc.start, endDate: dc.end, allDay: true, title: dc.title, group: "",
+                    source: `Source: ${dc.source}.`, key: `RP-${dc.start}-${dc.end}`, week: null });
+    }
+
+    let out = events;
+    if (opts.revisions && data.revisions) {
+      out = applyRevisions(data, sel, events);
+      out.forEach((e) => { if (e.week === undefined) e.week = weekOf[e.date]; });
+    }
+    out.sort((a, b) => (a.date + (a.start || "00:00")).localeCompare(b.date + (b.start || "00:00")) || a.key.localeCompare(b.key));
+    return { events: out, days: buildDays(data, out, holidays, freePm) };
+  }
+
+  // ------------------------------------------------------------------ revisions (data/revisions.json)
+  // A revision can only (a) REMOVE sessions the documents list, or (b) ADD a session a person typed in with a reason and a
+  // source. Nothing is moved or computed. Revisions are applied in order; a later cancel can remove an earlier addition.
+  const groupHit = (tok, g) => !!g && (tok === g || (tok.length === 1 && g[0] === tok));
+  const closureHits = (c, e) => e.date >= c.from && e.date <= c.to && c.rotations.includes(e.rotation) && c.sessions.includes(e.session) &&
+    (!c.groups.length || c.groups.some((t) => groupHit(t, e.group)));
+  function applyRevisions(data, sel, events) {
+    const rv = data.revisions;
+    const revs = [...new Set(rv.closures.map((c) => c.rev).concat(rv.additions.map((a) => a.rev)))].sort((a, b) => a - b);
+    let ev = events.slice();
+    revs.forEach((n) => {
+      const cl = rv.closures.filter((c) => c.rev === n);
+      if (cl.length) ev = ev.filter((e) => e.allDay || !cl.some((c) => closureHits(c, e)));
+      rv.additions.filter((a) => a.rev === n).forEach((a) => {
+        const chosen = { COHC: sel.cohc, OS: sel.oralSurgery, AOH: sel.aoh, ATC: sel.atc }[a.rotation];
+        const label = a.rotation === "AOH" ? chosen + sel.aohSub : chosen;
+        if (!a.groups.some((t) => t === label || (a.rotation === "AOH" && t === chosen))) return;
+        ev.push({ rotation: a.rotation, date: a.date, session: a.session, start: a.start, end: a.end, title: a.title, group: label,
+          short: a.short, added: true, rev: a.rev, key: `ADD-${a.id}-${label}`,
+          note: `${a.rotation === "AOH" ? "Sub-group" : "Group"} ${label} (added, revision ${a.rev}${a.note ? ": " + a.note : ""})`,
+          source: `Added in revision ${a.rev}: ${a.reason} Source: ${a.source}.` });
+      });
+    });
+    return ev;
+  }
+  /** Reason a whole day is cancelled for every rotation (revision with no rotation/group/session filter), else null. */
+  function closedReason(data, iso) {
+    const c = data.revisions && data.revisions.closures.filter((x) => x.whole_day && iso >= x.from && iso <= x.to).pop();
+    return c ? c.reason : null;
+  }
+
+  function buildDays(data, events, holidays, freePm) {
+    const days = [];
+    data.weeks.forEach((w) => {
+      w.dates.forEach((d) => {
+        const dc = data.data_collection;
+        days.push({
+          week: w.week, date: d, weekday: weekdayOf(d), holiday: holidays.has(d),
+          events: events.filter((e) => e.date === d && !e.allDay),
+        });
+      });
+    });
+    return days;
+  }
+
+  /**
+   * Week-by-week grid. One row per rotation week, plus a row for each gap between weeks
+   * (labelled only with its dates). Each day has an AM and a PM slot holding at most the events
+   * that exist in `events`; a slot with no event stays empty.
+   */
+  function buildGrid(data, events, opts) {
+    opts = Object.assign({ dataCollection: true }, opts || {});
+    const holidays = new Set(data.holidays);
+    const dc = data.data_collection;
+    const rows = [];
+    let prevLast = null, dcDone = false;
+    const gapRow = (from, to) => ({ type: "gap", label: `No rotation ${prettyDate(from)} to ${prettyDate(to)}` });
+    data.weeks.forEach((w) => {
+      if (prevLast) {
+        // weekdays strictly between the previous week's Friday and this week's Monday
+        const gs = addDays(prevLast, 3), ge = addDays(w.dates[0], -3);
+        if (gs <= ge) {
+          if (opts.dataCollection && dc && !dcDone && dc.start >= gs && dc.end <= ge) {
+            if (dc.start > gs) rows.push(gapRow(gs, addDays(dc.start, -3)));
+            rows.push({ type: "research", label: dc.title, start: dc.start, end: dc.end });
+            dcDone = true;
+            if (addDays(dc.end, 3) <= ge) rows.push(gapRow(addDays(dc.end, 3), ge));
+          } else rows.push(gapRow(gs, ge));
+        }
+      }
+      rows.push({
+        type: "week", week: w.week, start: w.first_working_day, end: w.dates[4],
+        days: w.dates.map((d) => ({
+          date: d, holiday: holidays.has(d), closed: closedReason(data, d),
+          am: events.filter((e) => e.date === d && e.session === "AM"),
+          pm: events.filter((e) => e.date === d && e.session === "PM"),
+        })),
+      });
+      prevLast = w.dates[4];
+    });
+    return rows;
+  }
+
+  /** Overlapping timed events (only possible when different groups are chosen per rotation). */
+  function findClashes(events) {
+    const out = [];
+    const t = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+    const timed = events.filter((e) => !e.allDay);
+    for (let i = 0; i < timed.length; i++) {
+      for (let j = i + 1; j < timed.length; j++) {
+        const a = timed[i], b = timed[j];
+        if (a.date === b.date && t(a.start) < t(b.end) && t(b.start) < t(a.end)) out.push([a, b]);
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ registration-number lookup
+  /** Twin of tools/regno.py (tests/reg_vectors.json is run through both). */
+  function normaliseReg(input, width) {
+    width = width || 3;
+    const t = String(input == null ? "" : input).trim().toUpperCase().replace(/[^A-Z0-9]+/g, "/").replace(/^\/+|\/+$/g, "");
+    const p = t.split("/").filter(Boolean);
+    const ok = (p.length === 3 || p.length === 4) && /^[A-Z]{1,3}$/.test(p[0]) && /^(\d{2}|\d{4})$/.test(p[1]) &&
+      (p.length === 3 || /^[A-Z]+$/.test(p[2])) && /^\d+$/.test(p[p.length - 1]);
+    if (!ok) return t;
+    const n = p[p.length - 1].replace(/^0+/, "") || "0";
+    p[p.length - 1] = n.padStart(width, "0");
+    return p.join("/");
+  }
+
+  /** Plain SHA-256 (hex). Pure JS so it works on file:// pages and in every browser. */
+  const SHA_K = [], SHA_H0 = [];
+  (function () {
+    const primes = []; for (let n = 2; primes.length < 64; n++) if (primes.every((q) => n % q)) primes.push(n);
+    const frac = (x) => Math.floor((x - Math.floor(x)) * 4294967296) >>> 0;
+    primes.forEach((q) => SHA_K.push(frac(Math.cbrt(q))));
+    primes.slice(0, 8).forEach((q) => SHA_H0.push(frac(Math.sqrt(q))));
+  })();
+  function sha256hex(msg) {
+    const bytes = new TextEncoder().encode(msg), l = bytes.length;
+    const buf = new Uint8Array(((l + 9 + 63) >> 6) << 6); buf.set(bytes); buf[l] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(buf.length - 4, (l * 8) >>> 0); dv.setUint32(buf.length - 8, Math.floor((l * 8) / 4294967296));
+    let h = SHA_H0.slice(); const w = new Uint32Array(64);
+    const rr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < buf.length; i += 64) {
+      for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4);
+      for (let t = 16; t < 64; t++) {
+        const a = w[t - 15], b = w[t - 2];
+        w[t] = (w[t - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + w[t - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, hh] = h;
+      for (let t = 0; t < 64; t++) {
+        const t1 = (hh + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + SHA_K[t] + w[t]) >>> 0;
+        const t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h = [a, b, c, d, e, f, g, hh].map((x, j) => (h[j] + x) >>> 0);
+    }
+    return h.map((x) => x.toString(16).padStart(8, "0")).join("");
+  }
+
+  /** students = data.students ({salt, number_width, map:{hash:[group,[subs]]}}) or null when lookup is off. */
+  function lookupStudent(students, input) {
+    if (!students) return { status: "disabled" };
+    const reg = normaliseReg(input, students.number_width);
+    if (!reg) return { status: "empty" };
+    if (!/^[A-Z]{1,3}\/\d{2,4}\/(?:[A-Z]+\/)?\d{3,}$/.test(reg)) return { status: "format" };
+    const hit = students.map[sha256hex(students.salt + "|" + reg)];
+    return hit ? { status: "found", reg, group: hit[0], subs: hit[1] } : { status: "notfound", reg };
+  }
+
+  // ------------------------------------------------------------------ ICS writing
+  const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
+  function fold(line) {
+    // fold at 75 octets, never inside a multi-byte character
+    const enc = new TextEncoder();
+    if (enc.encode(line).length <= 75) return line;
+    const parts = [];
+    let cur = "", curLen = 0, limit = 75;
+    for (const ch of line) {
+      const n = enc.encode(ch).length;
+      if (curLen + n > limit) { parts.push(cur); cur = ch; curLen = n; limit = 74; } else { cur += ch; curLen += n; }
+    }
+    parts.push(cur);
+    return parts.join("\r\n ");
+  }
+
+  function stamp(now) {
+    return now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  }
+
+  function buildICS(data, events, opts) {
+    opts = Object.assign({ reminderMinutes: 0, calName: "Clinical rotation" }, opts || {});
+    const tz = data.meta.timezone, rev = data.meta.revision;
+    // DTSTAMP is the revision's issue date, not "now": rebuilding unchanged data gives byte-identical files.
+    if (!opts.now) opts.now = rev && rev.issued ? new Date(rev.issued + "T00:00:00Z") : new Date();
+    const L = [];
+    L.push("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Dental Rotation Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      `X-WR-CALNAME:${esc(opts.calName)}`, `X-WR-TIMEZONE:${tz}`);
+    if (rev) L.push(`X-WR-CALDESC:${esc(`${data.meta.semester}. Timetable revision ${rev.number}, issued ${rev.issued}.`)}`);
+    if (opts.subscription) L.push("REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H");
+    // Calendar colour hints. Apple Calendar reads the hex value; RFC 7986 clients read the CSS colour name.
+    // Many apps (Google Calendar in particular) ignore both on import: colour the calendar once in the app.
+    if (opts.calColor) L.push(`X-APPLE-CALENDAR-COLOR:${opts.calColor.hex}`, `COLOR:${opts.calColor.name}`);
+    // Sri Lanka has no daylight saving; a fixed offset is the complete definition.
+    L.push("BEGIN:VTIMEZONE", `TZID:${tz}`, "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0530", "TZOFFSETTO:+0530", "TZNAME:+0530", "END:STANDARD", "END:VTIMEZONE");
+    const dtstamp = stamp(opts.now);
+    events.forEach((e) => {
+      L.push("BEGIN:VEVENT", `UID:${e.key}@rotation.local`, `DTSTAMP:${dtstamp}`);
+      if (rev) L.push(`SEQUENCE:${rev.number}`, `LAST-MODIFIED:${dtstamp}`);
+      if (e.allDay) {
+        L.push(`DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(addDays(e.endDate, 1))}`, "TRANSP:TRANSPARENT");
+      } else {
+        L.push(`DTSTART;TZID=${tz}:${compact(e.date)}T${e.start.replace(":", "")}00`, `DTEND;TZID=${tz}:${compact(e.date)}T${e.end.replace(":", "")}00`);
+      }
+      L.push(`SUMMARY:${esc(e.title)}`);
+      const note = e.note ? e.note + (e.week ? `, week ${e.week}` : "") : "";
+      if (note) L.push(`DESCRIPTION:${esc(note)}`);
+      if (opts.reminderMinutes > 0 && !e.allDay) {
+        L.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(e.title)}`, `TRIGGER:-PT${opts.reminderMinutes}M`, "END:VALARM");
+      }
+      L.push("END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+    return L.map(fold).join("\r\n") + "\r\n";
+  }
+
+  // ------------------------------------------------------------------ one calendar per rotation
+  const ROTATIONS = [
+    ["COHC", "COHC", "#2D6CC0", "royalblue"], ["OS", "Oral Surgery", "#B23B4A", "crimson"],
+    ["AOH", "AOH", "#17805E", "seagreen"], ["ATC", "ATC", "#7650B5", "mediumpurple"], ["RP", "Research", "#6B7A80", "slategray"],
+  ].map(([key, name, hex, css]) => ({ key, name, hex, css }));
+  /** Partition events by rotation (in a fixed order, empty rotations left out). Nothing is added, nothing dropped. */
+  function splitByRotation(events) {
+    return ROTATIONS.map((r) => Object.assign({}, r, { events: events.filter((e) => e.rotation === r.key) })).filter((r) => r.events.length);
+  }
+
+  // ------------------------------------------------------------------ static subscription feeds
+  const ROT_SLUG = { COHC: "cohc", OS: "oral-surgery", AOH: "aoh", ATC: "atc", RP: "research" };
+  /** File name stem of the pre-generated calendar for one rotation (group = letter; AOH needs the sub-group digit). */
+  function feedSlug(rot, group, sub) {
+    if (rot === "ALL") return `all-${group}${sub}`;
+    if (rot === "RP") return "research";
+    return rot === "AOH" ? `aoh-${group}${sub}` : `${ROT_SLUG[rot]}-${group}`;
+  }
+  /** Every feed the hosted site publishes: one combined calendar per group + sub-group, one per rotation, and research. */
+  function catalogue(data) {
+    const G = data.structure.groups.split(""), S = data.structure.aoh_subgroups.split("");
+    const rname = (k) => ROTATIONS.find((r) => r.key === k).name;
+    const out = [];
+    G.forEach((g) => S.forEach((s, i) => {
+      const res = buildEvents(data, { cohc: g, oralSurgery: g, aoh: g, aohSub: s, atc: g }, { dataCollection: true });
+      out.push({ slug: feedSlug("ALL", g, s), rotation: "ALL", group: g + s, name: `Rotation ${g}${s}`, events: res.events });
+      ["COHC", "OS", "AOH", "ATC"].forEach((k) => {
+        if (k !== "AOH" && i > 0) return; // COHC/OS/ATC depend on the letter only
+        out.push({ slug: feedSlug(k, g, s), rotation: k, group: k === "AOH" ? g + s : g, name: `${rname(k)} - ${k === "AOH" ? g + s : g}`,
+          events: res.events.filter((e) => e.rotation === k) });
+      });
+      if (g === G[0] && s === S[0] && data.data_collection) {
+        out.push({ slug: "research", rotation: "RP", group: "", name: "Research - Data collection", events: res.events.filter((e) => e.rotation === "RP") });
+      }
+    }));
+    return out;
+  }
+  function catalogueFile(data, item) {
+    const meta = ROTATIONS.find((r) => r.key === item.rotation);
+    return buildICS(data, item.events, { calName: item.name, subscription: true, calColor: meta ? { hex: meta.hex, name: meta.css } : undefined });
+  }
+
+  return { buildEvents, buildICS, buildGrid, splitByRotation, catalogue, catalogueFile, feedSlug, closedReason, ROTATIONS, findClashes, normaliseReg, sha256hex, lookupStudent, weekdayOf, addDays, prettyDate, DAY, MON };
+});
+
+</script>
+<script>
+const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timezone":"Asia/Colombo","sources":{"main_rotation.pdf":"515374ed72c19a17","aoh_roster.xls":"38af5c545adba4a5"},"source_kind":"documents","data_version":"515374ed-38af5c54","revision":{"number":1,"issued":"2026-11-30","title":"Original timetable","source":"Main rotation PDF and AOH roster as supplied (week 1 begins 30 Nov 2026)","summary":"First issue of the 9th semester 2026/27 rotation timetable."},"history":[{"number":1,"issued":"2026-11-30","title":"Original timetable","source":"Main rotation PDF and AOH roster as supplied (week 1 begins 30 Nov 2026)","summary":"First issue of the 9th semester 2026/27 rotation timetable.","n_changes":0,"live":true}],"site_url":""},"structure":{"weeks":16,"groups":"ABCDEFGH","aoh_subgroups":"123","weeks_per_group":{"cohc":6,"oral_surgery":2,"aoh":4,"atc":4}},"vacations":[{"name":"Christmas vacation","from":"2026-12-21","to":"2027-01-01"}],"revisions":{"closures":[],"additions":[]},"rotations":{"COHC":{"title":"COHC","full_name":"Comprehensive Oral Health Care 1","am":["09:00","12:00"],"pm":["14:00","16:00"],"times_source":"User instruction 2026-12-03 (09:00-12:00); PDF p.2 says 9.00-12.00 AM & 2-4 PM"},"AOH":{"title":"AOH","full_name":"Adult Oral Health Care 3","am":["09:00","12:00"],"pm":["14:00","16:00"],"times_source":"User instruction 2026-12-03 (09:00-12:00); afternoon 14:00-16:00 per user"},"OS":{"title":"Oral Surgery","full_name":"Oral Surgery (COHC 1 block)","am":["09:00","12:00"],"pm":["14:00","16:00"],"times_source":"Confirmed by the student 2026-12-07: 09:00-12:00 mornings and 14:00-16:00 afternoons"},"ATC":{"title":"ATC","full_name":"Advanced Treatment Clinics 1","am":["08:30","11:30"],"pm":null,"times_source":"User instruction 2026-12-03 and ATC table header (8.30-11.30 AM). Afternoon = research, deliberately left blank."}},"free_afternoon_weekdays":[1],"atc_clinics":{"1":{"name":"Prosthetic Clinic","weekday":0,"short":"Prosth"},"2":{"name":"Restorative Clinic","weekday":0,"short":"Resto"},"3":{"name":"Oral & Maxillofacial Surgery (OMFS)","weekday":2,"short":"OMFS"},"4":{"name":"Paedodontic Clinic","weekday":2,"short":"Paedo"},"5":{"name":"Orthodontics","weekday":3,"short":"Ortho"},"6":{"name":"Implant Clinic","weekday":3,"short":"Implant"},"7":{"name":"Periodontology","weekday":4,"short":"Perio"},"8":{"name":"Oral Medicine / Elderly Clinic","weekday":4,"short":"Oral Med"}},"aoh_depts":{"Prosthetic":"Prosthodontics","Restorative":"Restorative Dentistry","Periodontology":"Periodontology"},"aoh_short":{"Prosthetic":"Pros","Restorative":"Rest","Periodontology":"Perio"},"data_collection":{"start":"2027-01-25","end":"2027-01-29","title":"Research - Data Collection","source":"ATC internal rotation table, PDF p.4 (spans Mon 25 - Fri 29 Jan 2027)"},"holidays":["2027-01-15","2027-01-22","2027-02-04","2027-03-10","2027-03-22","2027-03-26"],"weeks":[{"week":1,"dates":["2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04"],"main_grid_week_begin_printed":"30/11","first_working_day":"2026-11-30","cohc":["A","B","C"],"oral_surgery":["D"],"aoh":["E","F"],"atc":["G","H"]},{"week":2,"dates":["2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11"],"main_grid_week_begin_printed":"07/12","first_working_day":"2026-12-07","cohc":["E","F","G"],"oral_surgery":["H"],"aoh":["A","B"],"atc":["C","D"]},{"week":3,"dates":["2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"],"main_grid_week_begin_printed":"14/12","first_working_day":"2026-12-14","cohc":["H","A","B"],"oral_surgery":["C"],"aoh":["D","E"],"atc":["F","G"]},{"week":4,"dates":["2027-01-04","2027-01-05","2027-01-06","2027-01-07","2027-01-08"],"main_grid_week_begin_printed":"04/01","first_working_day":"2027-01-04","cohc":["D","E","F"],"oral_surgery":["G"],"aoh":["H","A"],"atc":["B","C"]},{"week":5,"dates":["2027-01-11","2027-01-12","2027-01-13","2027-01-14","2027-01-15"],"main_grid_week_begin_printed":"11/01","first_working_day":"2027-01-11","cohc":["G","H","A"],"oral_surgery":["B"],"aoh":["C","D"],"atc":["E","F"]},{"week":6,"dates":["2027-01-18","2027-01-19","2027-01-20","2027-01-21","2027-01-22"],"main_grid_week_begin_printed":"18/01","first_working_day":"2027-01-18","cohc":["C","D","E"],"oral_surgery":["F"],"aoh":["G","H"],"atc":["A","B"]},{"week":7,"dates":["2027-02-01","2027-02-02","2027-02-03","2027-02-04","2027-02-05"],"main_grid_week_begin_printed":"01/02","first_working_day":"2027-02-01","cohc":["F","G","H"],"oral_surgery":["A"],"aoh":["B","C"],"atc":["D","E"]},{"week":8,"dates":["2027-02-08","2027-02-09","2027-02-10","2027-02-11","2027-02-12"],"main_grid_week_begin_printed":"08/02","first_working_day":"2027-02-08","cohc":["B","C","D"],"oral_surgery":["E"],"aoh":["F","G"],"atc":["H","A"]},{"week":9,"dates":["2027-02-15","2027-02-16","2027-02-17","2027-02-18","2027-02-19"],"main_grid_week_begin_printed":"15/02","first_working_day":"2027-02-15","cohc":["A","B","C"],"oral_surgery":["D"],"aoh":["E","F"],"atc":["G","H"]},{"week":10,"dates":["2027-02-22","2027-02-23","2027-02-24","2027-02-25","2027-02-26"],"main_grid_week_begin_printed":"22/02","first_working_day":"2027-02-22","cohc":["E","F","G"],"oral_surgery":["H"],"aoh":["A","B"],"atc":["C","D"]},{"week":11,"dates":["2027-03-01","2027-03-02","2027-03-03","2027-03-04","2027-03-05"],"main_grid_week_begin_printed":"01/03","first_working_day":"2027-03-01","cohc":["H","A","B"],"oral_surgery":["C"],"aoh":["D","E"],"atc":["F","G"]},{"week":12,"dates":["2027-03-08","2027-03-09","2027-03-10","2027-03-11","2027-03-12"],"main_grid_week_begin_printed":"08/03","first_working_day":"2027-03-08","cohc":["D","E","F"],"oral_surgery":["G"],"aoh":["H","A"],"atc":["B","C"]},{"week":13,"dates":["2027-03-15","2027-03-16","2027-03-17","2027-03-18","2027-03-19"],"main_grid_week_begin_printed":"15/03","first_working_day":"2027-03-15","cohc":["G","H","A"],"oral_surgery":["B"],"aoh":["C","D"],"atc":["E","F"]},{"week":14,"dates":["2027-03-22","2027-03-23","2027-03-24","2027-03-25","2027-03-26"],"main_grid_week_begin_printed":"23/03","first_working_day":"2027-03-23","cohc":["C","D","E"],"oral_surgery":["F"],"aoh":["G","H"],"atc":["A","B"]},{"week":15,"dates":["2027-03-29","2027-03-30","2027-03-31","2027-04-01","2027-04-02"],"main_grid_week_begin_printed":"29/03","first_working_day":"2027-03-29","cohc":["F","G","H"],"oral_surgery":["A"],"aoh":["B","C"],"atc":["D","E"]},{"week":16,"dates":["2027-04-05","2027-04-06","2027-04-07","2027-04-08","2027-04-09"],"main_grid_week_begin_printed":"05/04","first_working_day":"2027-04-05","cohc":["B","C","D"],"oral_surgery":["E"],"aoh":["F","G"],"atc":["H","A"]}],"aoh":[{"date":"2026-11-30","session":"AM","dept":"Prosthetic","groups":["E1","F1"],"raw":"E1F1","src":"Roster!D8"},{"date":"2026-12-01","session":"AM","dept":"Prosthetic","groups":["E3","F3"],"raw":"E3F3","src":"Roster!E8"},{"date":"2026-12-02","session":"AM","dept":"Prosthetic","groups":["E2","F2"],"raw":"E2F2","src":"Roster!F8"},{"date":"2026-12-03","session":"AM","dept":"Prosthetic","groups":["E1","F1"],"raw":"E1F1","src":"Roster!G8"},{"date":"2026-12-04","session":"AM","dept":"Prosthetic","groups":["E3","F3"],"raw":"E3F3","src":"Roster!H8"},{"date":"2026-11-30","session":"AM","dept":"Restorative","groups":["E2","F2"],"raw":"E2F2","src":"Roster!D9"},{"date":"2026-12-01","session":"AM","dept":"Restorative","groups":["E1","F1"],"raw":"E1F1","src":"Roster!E9"},{"date":"2026-12-02","session":"AM","dept":"Restorative","groups":["E3","F3"],"raw":"E3F3","src":"Roster!F9"},{"date":"2026-12-03","session":"AM","dept":"Restorative","groups":["E2","F2"],"raw":"E2F2","src":"Roster!G9"},{"date":"2026-12-04","session":"AM","dept":"Restorative","groups":["E1","F1"],"raw":"E1F1","src":"Roster!H9"},{"date":"2026-11-30","session":"AM","dept":"Periodontology","groups":["E3","F3"],"raw":"E3F3","src":"Roster!D10"},{"date":"2026-12-01","session":"AM","dept":"Periodontology","groups":["E2","F2"],"raw":"E2F2","src":"Roster!E10"},{"date":"2026-12-02","session":"AM","dept":"Periodontology","groups":["E1","F1"],"raw":"E1F1","src":"Roster!F10"},{"date":"2026-12-03","session":"AM","dept":"Periodontology","groups":["E3","F3"],"raw":"E3F3","src":"Roster!G10"},{"date":"2026-12-04","session":"AM","dept":"Periodontology","groups":["E2","F2"],"raw":"E2F2","src":"Roster!H10"},{"date":"2026-11-30","session":"PM","dept":"Prosthetic","groups":["E2","F2"],"raw":"E2F2","src":"Roster!D11"},{"date":"2026-12-02","session":"PM","dept":"Prosthetic","groups":["E1","F1"],"raw":"E1F1","src":"Roster!F11"},{"date":"2026-12-03","session":"PM","dept":"Prosthetic","groups":["E3","F3"],"raw":"E3F3","src":"Roster!G11"},{"date":"2026-12-04","session":"PM","dept":"Prosthetic","groups":["E2","F2"],"raw":"E2F2","src":"Roster!H11"},{"date":"2026-11-30","session":"PM","dept":"Restorative","groups":["E3","F3"],"raw":"E3F3","src":"Roster!D12"},{"date":"2026-12-02","session":"PM","dept":"Restorative","groups":["E2","F2"],"raw":"E2F2","src":"Roster!F12"},{"date":"2026-12-03","session":"PM","dept":"Restorative","groups":["E1","F1"],"raw":"E1F1","src":"Roster!G12"},{"date":"2026-12-04","session":"PM","dept":"Restorative","groups":["E3","F3"],"raw":"E3F3","src":"Roster!H12"},{"date":"2026-11-30","session":"PM","dept":"Periodontology","groups":["E1","F1"],"raw":"E1F1","src":"Roster!D13"},{"date":"2026-12-02","session":"PM","dept":"Periodontology","groups":["E3","F3"],"raw":"E3F3","src":"Roster!F13"},{"date":"2026-12-03","session":"PM","dept":"Periodontology","groups":["E2","F2"],"raw":"E2F2","src":"Roster!G13"},{"date":"2026-12-04","session":"PM","dept":"Periodontology","groups":["E1","F1"],"raw":"E1F1","src":"Roster!H13"},{"date":"2026-12-07","session":"AM","dept":"Prosthetic","groups":["A1","B1"],"raw":"A1B1","src":"Roster!D15"},{"date":"2026-12-08","session":"AM","dept":"Prosthetic","groups":["A3","B3"],"raw":"A3 ,B3","src":"Roster!E15"},{"date":"2026-12-09","session":"AM","dept":"Prosthetic","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!F15"},{"date":"2026-12-10","session":"AM","dept":"Prosthetic","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!G15"},{"date":"2026-12-11","session":"AM","dept":"Prosthetic","groups":["A3","B3"],"raw":"A3 ,B3","src":"Roster!H15"},{"date":"2026-12-07","session":"AM","dept":"Restorative","groups":["A2","B2"],"raw":"A2B2","src":"Roster!D16"},{"date":"2026-12-08","session":"AM","dept":"Restorative","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!E16"},{"date":"2026-12-09","session":"AM","dept":"Restorative","groups":["A3","B3"],"raw":"A3.B3","src":"Roster!F16"},{"date":"2026-12-10","session":"AM","dept":"Restorative","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!G16"},{"date":"2026-12-11","session":"AM","dept":"Restorative","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!H16"},{"date":"2026-12-07","session":"AM","dept":"Periodontology","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!D17"},{"date":"2026-12-08","session":"AM","dept":"Periodontology","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!E17"},{"date":"2026-12-09","session":"AM","dept":"Periodontology","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!F17"},{"date":"2026-12-10","session":"AM","dept":"Periodontology","groups":["A3","B3"],"raw":"A3.,B3","src":"Roster!G17"},{"date":"2026-12-11","session":"AM","dept":"Periodontology","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!H17"},{"date":"2026-12-07","session":"PM","dept":"Prosthetic","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!D18"},{"date":"2026-12-09","session":"PM","dept":"Prosthetic","groups":["A1","B1"],"raw":"A1B1","src":"Roster!F18"},{"date":"2026-12-10","session":"PM","dept":"Prosthetic","groups":["A3","B3"],"raw":"A3 ,B3","src":"Roster!G18"},{"date":"2026-12-11","session":"PM","dept":"Prosthetic","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!H18"},{"date":"2026-12-07","session":"PM","dept":"Restorative","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!D19"},{"date":"2026-12-09","session":"PM","dept":"Restorative","groups":["A2","B2"],"raw":"A2B2","src":"Roster!F19"},{"date":"2026-12-10","session":"PM","dept":"Restorative","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!G19"},{"date":"2026-12-11","session":"PM","dept":"Restorative","groups":["A3","B3"],"raw":"A3.B3","src":"Roster!H19"},{"date":"2026-12-07","session":"PM","dept":"Periodontology","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!D20"},{"date":"2026-12-09","session":"PM","dept":"Periodontology","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!F20"},{"date":"2026-12-10","session":"PM","dept":"Periodontology","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!G20"},{"date":"2026-12-11","session":"PM","dept":"Periodontology","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!H20"},{"date":"2026-12-14","session":"AM","dept":"Prosthetic","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!D22"},{"date":"2026-12-15","session":"AM","dept":"Prosthetic","groups":["D3","E3"],"raw":"D3 ,E3","src":"Roster!E22"},{"date":"2026-12-16","session":"AM","dept":"Prosthetic","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!F22"},{"date":"2026-12-17","session":"AM","dept":"Prosthetic","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!G22"},{"date":"2026-12-18","session":"AM","dept":"Prosthetic","groups":["D3","E3"],"raw":"D3 ,E3","src":"Roster!H22"},{"date":"2026-12-14","session":"AM","dept":"Restorative","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!D23"},{"date":"2026-12-15","session":"AM","dept":"Restorative","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!E23"},{"date":"2026-12-16","session":"AM","dept":"Restorative","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!F23"},{"date":"2026-12-17","session":"AM","dept":"Restorative","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!G23"},{"date":"2026-12-18","session":"AM","dept":"Restorative","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!H23"},{"date":"2026-12-14","session":"AM","dept":"Periodontology","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!D24"},{"date":"2026-12-15","session":"AM","dept":"Periodontology","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!E24"},{"date":"2026-12-16","session":"AM","dept":"Periodontology","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!F24"},{"date":"2026-12-17","session":"AM","dept":"Periodontology","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!G24"},{"date":"2026-12-18","session":"AM","dept":"Periodontology","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!H24"},{"date":"2026-12-14","session":"PM","dept":"Prosthetic","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!D25"},{"date":"2026-12-16","session":"PM","dept":"Prosthetic","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!F25"},{"date":"2026-12-17","session":"PM","dept":"Prosthetic","groups":["D3","E3"],"raw":"D3 ,E3","src":"Roster!G25"},{"date":"2026-12-18","session":"PM","dept":"Prosthetic","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!H25"},{"date":"2026-12-14","session":"PM","dept":"Restorative","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!D26"},{"date":"2026-12-16","session":"PM","dept":"Restorative","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!F26"},{"date":"2026-12-17","session":"PM","dept":"Restorative","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!G26"},{"date":"2026-12-18","session":"PM","dept":"Restorative","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!H26"},{"date":"2026-12-14","session":"PM","dept":"Periodontology","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!D27"},{"date":"2026-12-16","session":"PM","dept":"Periodontology","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!F27"},{"date":"2026-12-17","session":"PM","dept":"Periodontology","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!G27"},{"date":"2026-12-18","session":"PM","dept":"Periodontology","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!H27"},{"date":"2027-01-04","session":"AM","dept":"Prosthetic","groups":["H1","A1"],"raw":"H1, A1","src":"Roster!D29"},{"date":"2027-01-05","session":"AM","dept":"Prosthetic","groups":["H3","A3"],"raw":"H3, A3","src":"Roster!E29"},{"date":"2027-01-06","session":"AM","dept":"Prosthetic","groups":["H2","A2"],"raw":"H2, A2","src":"Roster!F29"},{"date":"2027-01-07","session":"AM","dept":"Prosthetic","groups":["H1","A1"],"raw":"H1, A1","src":"Roster!G29"},{"date":"2027-01-08","session":"AM","dept":"Prosthetic","groups":["H3","A3"],"raw":"H3 A3","src":"Roster!H29"},{"date":"2027-01-04","session":"AM","dept":"Restorative","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!D30"},{"date":"2027-01-05","session":"AM","dept":"Restorative","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!E30"},{"date":"2027-01-06","session":"AM","dept":"Restorative","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!F30"},{"date":"2027-01-07","session":"AM","dept":"Restorative","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!G30"},{"date":"2027-01-08","session":"AM","dept":"Restorative","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!H30"},{"date":"2027-01-04","session":"AM","dept":"Periodontology","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!D31"},{"date":"2027-01-05","session":"AM","dept":"Periodontology","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!E31"},{"date":"2027-01-06","session":"AM","dept":"Periodontology","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!F31"},{"date":"2027-01-07","session":"AM","dept":"Periodontology","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!G31"},{"date":"2027-01-08","session":"AM","dept":"Periodontology","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!H31"},{"date":"2027-01-04","session":"PM","dept":"Prosthetic","groups":["H2","A2"],"raw":"H2, A2","src":"Roster!D32"},{"date":"2027-01-06","session":"PM","dept":"Prosthetic","groups":["H1","A1"],"raw":"H1, A1","src":"Roster!F32"},{"date":"2027-01-07","session":"PM","dept":"Prosthetic","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!G32"},{"date":"2027-01-08","session":"PM","dept":"Prosthetic","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!H32"},{"date":"2027-01-04","session":"PM","dept":"Restorative","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!D33"},{"date":"2027-01-06","session":"PM","dept":"Restorative","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!F33"},{"date":"2027-01-07","session":"PM","dept":"Restorative","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!G33"},{"date":"2027-01-08","session":"PM","dept":"Restorative","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!H33"},{"date":"2027-01-04","session":"PM","dept":"Periodontology","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!D34"},{"date":"2027-01-06","session":"PM","dept":"Periodontology","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!F34"},{"date":"2027-01-07","session":"PM","dept":"Periodontology","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!G34"},{"date":"2027-01-08","session":"PM","dept":"Periodontology","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!H34"},{"date":"2027-01-11","session":"AM","dept":"Prosthetic","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!D36"},{"date":"2027-01-12","session":"AM","dept":"Prosthetic","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!E36"},{"date":"2027-01-13","session":"AM","dept":"Prosthetic","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!F36"},{"date":"2027-01-14","session":"AM","dept":"Prosthetic","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!G36"},{"date":"2027-01-11","session":"AM","dept":"Restorative","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!D37"},{"date":"2027-01-12","session":"AM","dept":"Restorative","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!E37"},{"date":"2027-01-13","session":"AM","dept":"Restorative","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!F37"},{"date":"2027-01-14","session":"AM","dept":"Restorative","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!G37"},{"date":"2027-01-11","session":"AM","dept":"Periodontology","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!D38"},{"date":"2027-01-12","session":"AM","dept":"Periodontology","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!E38"},{"date":"2027-01-13","session":"AM","dept":"Periodontology","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!F38"},{"date":"2027-01-14","session":"AM","dept":"Periodontology","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!G38"},{"date":"2027-01-11","session":"PM","dept":"Prosthetic","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!D39"},{"date":"2027-01-13","session":"PM","dept":"Prosthetic","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!F39"},{"date":"2027-01-14","session":"PM","dept":"Prosthetic","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!G39"},{"date":"2027-01-11","session":"PM","dept":"Restorative","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!D40"},{"date":"2027-01-13","session":"PM","dept":"Restorative","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!F40"},{"date":"2027-01-14","session":"PM","dept":"Restorative","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!G40"},{"date":"2027-01-11","session":"PM","dept":"Periodontology","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!D41"},{"date":"2027-01-13","session":"PM","dept":"Periodontology","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!F41"},{"date":"2027-01-14","session":"PM","dept":"Periodontology","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!G41"},{"date":"2027-01-18","session":"AM","dept":"Prosthetic","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!D52"},{"date":"2027-01-19","session":"AM","dept":"Prosthetic","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!E52"},{"date":"2027-01-20","session":"AM","dept":"Prosthetic","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!F52"},{"date":"2027-01-21","session":"AM","dept":"Prosthetic","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!G52"},{"date":"2027-01-18","session":"AM","dept":"Restorative","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!D53"},{"date":"2027-01-19","session":"AM","dept":"Restorative","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!E53"},{"date":"2027-01-20","session":"AM","dept":"Restorative","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!F53"},{"date":"2027-01-21","session":"AM","dept":"Restorative","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!G53"},{"date":"2027-01-18","session":"AM","dept":"Periodontology","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!D54"},{"date":"2027-01-19","session":"AM","dept":"Periodontology","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!E54"},{"date":"2027-01-20","session":"AM","dept":"Periodontology","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!F54"},{"date":"2027-01-21","session":"AM","dept":"Periodontology","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!G54"},{"date":"2027-01-18","session":"PM","dept":"Prosthetic","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!D55"},{"date":"2027-01-20","session":"PM","dept":"Prosthetic","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!F55"},{"date":"2027-01-21","session":"PM","dept":"Prosthetic","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!G55"},{"date":"2027-01-18","session":"PM","dept":"Restorative","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!D56"},{"date":"2027-01-20","session":"PM","dept":"Restorative","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!F56"},{"date":"2027-01-21","session":"PM","dept":"Restorative","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!G56"},{"date":"2027-01-18","session":"PM","dept":"Periodontology","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!D57"},{"date":"2027-01-20","session":"PM","dept":"Periodontology","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!F57"},{"date":"2027-01-21","session":"PM","dept":"Periodontology","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!G57"},{"date":"2027-02-01","session":"AM","dept":"Prosthetic","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!D59"},{"date":"2027-02-02","session":"AM","dept":"Prosthetic","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!E59"},{"date":"2027-02-03","session":"AM","dept":"Prosthetic","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!F59"},{"date":"2027-02-05","session":"AM","dept":"Prosthetic","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!H59"},{"date":"2027-02-01","session":"AM","dept":"Restorative","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!D60"},{"date":"2027-02-02","session":"AM","dept":"Restorative","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!E60"},{"date":"2027-02-03","session":"AM","dept":"Restorative","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!F60"},{"date":"2027-02-05","session":"AM","dept":"Restorative","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!H60"},{"date":"2027-02-01","session":"AM","dept":"Periodontology","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!D61"},{"date":"2027-02-02","session":"AM","dept":"Periodontology","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!E61"},{"date":"2027-02-03","session":"AM","dept":"Periodontology","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!F61"},{"date":"2027-02-05","session":"AM","dept":"Periodontology","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!H61"},{"date":"2027-02-01","session":"PM","dept":"Prosthetic","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!D62"},{"date":"2027-02-03","session":"PM","dept":"Prosthetic","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!F62"},{"date":"2027-02-05","session":"PM","dept":"Prosthetic","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!H62"},{"date":"2027-02-01","session":"PM","dept":"Restorative","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!D63"},{"date":"2027-02-03","session":"PM","dept":"Restorative","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!F63"},{"date":"2027-02-05","session":"PM","dept":"Restorative","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!H63"},{"date":"2027-02-01","session":"PM","dept":"Periodontology","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!D64"},{"date":"2027-02-03","session":"PM","dept":"Periodontology","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!F64"},{"date":"2027-02-05","session":"PM","dept":"Periodontology","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!H64"},{"date":"2027-02-08","session":"AM","dept":"Prosthetic","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!D66"},{"date":"2027-02-09","session":"AM","dept":"Prosthetic","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!E66"},{"date":"2027-02-10","session":"AM","dept":"Prosthetic","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!F66"},{"date":"2027-02-11","session":"AM","dept":"Prosthetic","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!G66"},{"date":"2027-02-12","session":"AM","dept":"Prosthetic","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!H66"},{"date":"2027-02-08","session":"AM","dept":"Restorative","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!D67"},{"date":"2027-02-09","session":"AM","dept":"Restorative","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!E67"},{"date":"2027-02-10","session":"AM","dept":"Restorative","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!F67"},{"date":"2027-02-11","session":"AM","dept":"Restorative","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!G67"},{"date":"2027-02-12","session":"AM","dept":"Restorative","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!H67"},{"date":"2027-02-08","session":"AM","dept":"Periodontology","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!D68"},{"date":"2027-02-09","session":"AM","dept":"Periodontology","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!E68"},{"date":"2027-02-10","session":"AM","dept":"Periodontology","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!F68"},{"date":"2027-02-11","session":"AM","dept":"Periodontology","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!G68"},{"date":"2027-02-12","session":"AM","dept":"Periodontology","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!H68"},{"date":"2027-02-08","session":"PM","dept":"Prosthetic","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!D69"},{"date":"2027-02-10","session":"PM","dept":"Prosthetic","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!F69"},{"date":"2027-02-11","session":"PM","dept":"Prosthetic","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!G69"},{"date":"2027-02-12","session":"PM","dept":"Prosthetic","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!H69"},{"date":"2027-02-08","session":"PM","dept":"Restorative","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!D70"},{"date":"2027-02-10","session":"PM","dept":"Restorative","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!F70"},{"date":"2027-02-11","session":"PM","dept":"Restorative","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!G70"},{"date":"2027-02-12","session":"PM","dept":"Restorative","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!H70"},{"date":"2027-02-08","session":"PM","dept":"Periodontology","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!D71"},{"date":"2027-02-10","session":"PM","dept":"Periodontology","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!F71"},{"date":"2027-02-11","session":"PM","dept":"Periodontology","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!G71"},{"date":"2027-02-12","session":"PM","dept":"Periodontology","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!H71"},{"date":"2027-02-15","session":"AM","dept":"Prosthetic","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!D73"},{"date":"2027-02-16","session":"AM","dept":"Prosthetic","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!E73"},{"date":"2027-02-17","session":"AM","dept":"Prosthetic","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!F73"},{"date":"2027-02-18","session":"AM","dept":"Prosthetic","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!G73"},{"date":"2027-02-19","session":"AM","dept":"Prosthetic","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!H73"},{"date":"2027-02-15","session":"AM","dept":"Restorative","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!D74"},{"date":"2027-02-16","session":"AM","dept":"Restorative","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!E74"},{"date":"2027-02-17","session":"AM","dept":"Restorative","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!F74"},{"date":"2027-02-18","session":"AM","dept":"Restorative","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!G74"},{"date":"2027-02-19","session":"AM","dept":"Restorative","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!H74"},{"date":"2027-02-15","session":"AM","dept":"Periodontology","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!D75"},{"date":"2027-02-16","session":"AM","dept":"Periodontology","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!E75"},{"date":"2027-02-17","session":"AM","dept":"Periodontology","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!F75"},{"date":"2027-02-18","session":"AM","dept":"Periodontology","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!G75"},{"date":"2027-02-19","session":"AM","dept":"Periodontology","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!H75"},{"date":"2027-02-15","session":"PM","dept":"Prosthetic","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!D76"},{"date":"2027-02-17","session":"PM","dept":"Prosthetic","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!F76"},{"date":"2027-02-18","session":"PM","dept":"Prosthetic","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!G76"},{"date":"2027-02-19","session":"PM","dept":"Prosthetic","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!H76"},{"date":"2027-02-15","session":"PM","dept":"Restorative","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!D77"},{"date":"2027-02-17","session":"PM","dept":"Restorative","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!F77"},{"date":"2027-02-18","session":"PM","dept":"Restorative","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!G77"},{"date":"2027-02-19","session":"PM","dept":"Restorative","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!H77"},{"date":"2027-02-15","session":"PM","dept":"Periodontology","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!D78"},{"date":"2027-02-17","session":"PM","dept":"Periodontology","groups":["E3","F3"],"raw":"E3,F3","src":"Roster!F78"},{"date":"2027-02-18","session":"PM","dept":"Periodontology","groups":["E2","F2"],"raw":"E2,F2","src":"Roster!G78"},{"date":"2027-02-19","session":"PM","dept":"Periodontology","groups":["E1","F1"],"raw":"E1,F1","src":"Roster!H78"},{"date":"2027-02-22","session":"AM","dept":"Prosthetic","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!D80"},{"date":"2027-02-23","session":"AM","dept":"Prosthetic","groups":["A3","B3"],"raw":"A3 ,B3","src":"Roster!E80"},{"date":"2027-02-24","session":"AM","dept":"Prosthetic","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!F80"},{"date":"2027-02-25","session":"AM","dept":"Prosthetic","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!G80"},{"date":"2027-02-26","session":"AM","dept":"Prosthetic","groups":["A3","B3"],"raw":"A3 ,B3","src":"Roster!H80"},{"date":"2027-02-22","session":"AM","dept":"Restorative","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!D81"},{"date":"2027-02-23","session":"AM","dept":"Restorative","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!E81"},{"date":"2027-02-24","session":"AM","dept":"Restorative","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!F81"},{"date":"2027-02-25","session":"AM","dept":"Restorative","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!G81"},{"date":"2027-02-26","session":"AM","dept":"Restorative","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!H81"},{"date":"2027-02-22","session":"AM","dept":"Periodontology","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!D82"},{"date":"2027-02-23","session":"AM","dept":"Periodontology","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!E82"},{"date":"2027-02-24","session":"AM","dept":"Periodontology","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!F82"},{"date":"2027-02-25","session":"AM","dept":"Periodontology","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!G82"},{"date":"2027-02-26","session":"AM","dept":"Periodontology","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!H82"},{"date":"2027-02-22","session":"PM","dept":"Prosthetic","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!D83"},{"date":"2027-02-24","session":"PM","dept":"Prosthetic","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!F83"},{"date":"2027-02-25","session":"PM","dept":"Prosthetic","groups":["A3","B3"],"raw":"A3 ,B3","src":"Roster!G83"},{"date":"2027-02-26","session":"PM","dept":"Prosthetic","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!H83"},{"date":"2027-02-22","session":"PM","dept":"Restorative","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!D84"},{"date":"2027-02-24","session":"PM","dept":"Restorative","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!F84"},{"date":"2027-02-25","session":"PM","dept":"Restorative","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!G84"},{"date":"2027-02-26","session":"PM","dept":"Restorative","groups":["A3","B3"],"raw":"A3.B3","src":"Roster!H84"},{"date":"2027-02-22","session":"PM","dept":"Periodontology","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!D85"},{"date":"2027-02-24","session":"PM","dept":"Periodontology","groups":["A3","B3"],"raw":"A3,B3","src":"Roster!F85"},{"date":"2027-02-25","session":"PM","dept":"Periodontology","groups":["A2","B2"],"raw":"A2,B2","src":"Roster!G85"},{"date":"2027-02-26","session":"PM","dept":"Periodontology","groups":["A1","B1"],"raw":"A1,B1","src":"Roster!H85"},{"date":"2027-03-01","session":"AM","dept":"Prosthetic","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!D87"},{"date":"2027-03-02","session":"AM","dept":"Prosthetic","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!E87"},{"date":"2027-03-03","session":"AM","dept":"Prosthetic","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!F87"},{"date":"2027-03-04","session":"AM","dept":"Prosthetic","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!G87"},{"date":"2027-03-05","session":"AM","dept":"Prosthetic","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!H87"},{"date":"2027-03-01","session":"AM","dept":"Restorative","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!D88"},{"date":"2027-03-02","session":"AM","dept":"Restorative","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!E88"},{"date":"2027-03-03","session":"AM","dept":"Restorative","groups":["D3","E3"],"raw":"D2,E2","src":"Roster!F88","corrected":{"from":["D2","E2"],"reason":"Printed D2,E2 clashes with Prosthetic D2,E2 in the same session and breaks the 1-2-3 rotation. Treated as a typo (user decision 2026-12-03). Remove this entry if the department re-issues the roster.","id":"aoh-w11-wed-am-restorative"}},{"date":"2027-03-04","session":"AM","dept":"Restorative","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!G88"},{"date":"2027-03-05","session":"AM","dept":"Restorative","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!H88"},{"date":"2027-03-01","session":"AM","dept":"Periodontology","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!D89"},{"date":"2027-03-02","session":"AM","dept":"Periodontology","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!E89"},{"date":"2027-03-03","session":"AM","dept":"Periodontology","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!F89"},{"date":"2027-03-04","session":"AM","dept":"Periodontology","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!G89"},{"date":"2027-03-05","session":"AM","dept":"Periodontology","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!H89"},{"date":"2027-03-01","session":"PM","dept":"Prosthetic","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!D90"},{"date":"2027-03-03","session":"PM","dept":"Prosthetic","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!F90"},{"date":"2027-03-04","session":"PM","dept":"Prosthetic","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!G90"},{"date":"2027-03-05","session":"PM","dept":"Prosthetic","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!H90"},{"date":"2027-03-01","session":"PM","dept":"Restorative","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!D91"},{"date":"2027-03-03","session":"PM","dept":"Restorative","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!F91"},{"date":"2027-03-04","session":"PM","dept":"Restorative","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!G91"},{"date":"2027-03-05","session":"PM","dept":"Restorative","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!H91"},{"date":"2027-03-01","session":"PM","dept":"Periodontology","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!D92"},{"date":"2027-03-03","session":"PM","dept":"Periodontology","groups":["D3","E3"],"raw":"D3,E3","src":"Roster!F92"},{"date":"2027-03-04","session":"PM","dept":"Periodontology","groups":["D2","E2"],"raw":"D2,E2","src":"Roster!G92"},{"date":"2027-03-05","session":"PM","dept":"Periodontology","groups":["D1","E1"],"raw":"D1,E1","src":"Roster!H92"},{"date":"2027-03-08","session":"AM","dept":"Prosthetic","groups":["H1","A1"],"raw":"H1, A1","src":"Roster!D101"},{"date":"2027-03-09","session":"AM","dept":"Prosthetic","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!E101"},{"date":"2027-03-11","session":"AM","dept":"Prosthetic","groups":["H1","A1"],"raw":"H1, A1","src":"Roster!G101"},{"date":"2027-03-12","session":"AM","dept":"Prosthetic","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!H101"},{"date":"2027-03-08","session":"AM","dept":"Restorative","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!D102"},{"date":"2027-03-09","session":"AM","dept":"Restorative","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!E102"},{"date":"2027-03-11","session":"AM","dept":"Restorative","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!G102"},{"date":"2027-03-12","session":"AM","dept":"Restorative","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!H102"},{"date":"2027-03-08","session":"AM","dept":"Periodontology","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!D103"},{"date":"2027-03-09","session":"AM","dept":"Periodontology","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!E103"},{"date":"2027-03-11","session":"AM","dept":"Periodontology","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!G103"},{"date":"2027-03-12","session":"AM","dept":"Periodontology","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!H103"},{"date":"2027-03-08","session":"PM","dept":"Prosthetic","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!D104"},{"date":"2027-03-11","session":"PM","dept":"Prosthetic","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!G104"},{"date":"2027-03-12","session":"PM","dept":"Prosthetic","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!H104"},{"date":"2027-03-08","session":"PM","dept":"Restorative","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!D105"},{"date":"2027-03-11","session":"PM","dept":"Restorative","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!G105"},{"date":"2027-03-12","session":"PM","dept":"Restorative","groups":["H3","A3"],"raw":"H3,A3","src":"Roster!H105"},{"date":"2027-03-08","session":"PM","dept":"Periodontology","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!D106"},{"date":"2027-03-11","session":"PM","dept":"Periodontology","groups":["H2","A2"],"raw":"H2,A2","src":"Roster!G106"},{"date":"2027-03-12","session":"PM","dept":"Periodontology","groups":["H1","A1"],"raw":"H1,A1","src":"Roster!H106"},{"date":"2027-03-15","session":"AM","dept":"Prosthetic","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!D108"},{"date":"2027-03-16","session":"AM","dept":"Prosthetic","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!E108"},{"date":"2027-03-17","session":"AM","dept":"Prosthetic","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!F108"},{"date":"2027-03-18","session":"AM","dept":"Prosthetic","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!G108"},{"date":"2027-03-19","session":"AM","dept":"Prosthetic","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!H108"},{"date":"2027-03-15","session":"AM","dept":"Restorative","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!D109"},{"date":"2027-03-16","session":"AM","dept":"Restorative","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!E109"},{"date":"2027-03-17","session":"AM","dept":"Restorative","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!F109"},{"date":"2027-03-18","session":"AM","dept":"Restorative","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!G109"},{"date":"2027-03-19","session":"AM","dept":"Restorative","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!H109"},{"date":"2027-03-15","session":"AM","dept":"Periodontology","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!D110"},{"date":"2027-03-16","session":"AM","dept":"Periodontology","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!E110"},{"date":"2027-03-17","session":"AM","dept":"Periodontology","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!F110"},{"date":"2027-03-18","session":"AM","dept":"Periodontology","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!G110"},{"date":"2027-03-19","session":"AM","dept":"Periodontology","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!H110"},{"date":"2027-03-15","session":"PM","dept":"Prosthetic","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!D111"},{"date":"2027-03-17","session":"PM","dept":"Prosthetic","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!F111"},{"date":"2027-03-18","session":"PM","dept":"Prosthetic","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!G111"},{"date":"2027-03-19","session":"PM","dept":"Prosthetic","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!H111"},{"date":"2027-03-15","session":"PM","dept":"Restorative","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!D112"},{"date":"2027-03-17","session":"PM","dept":"Restorative","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!F112"},{"date":"2027-03-18","session":"PM","dept":"Restorative","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!G112"},{"date":"2027-03-19","session":"PM","dept":"Restorative","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!H112"},{"date":"2027-03-15","session":"PM","dept":"Periodontology","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!D113"},{"date":"2027-03-17","session":"PM","dept":"Periodontology","groups":["C3","D3"],"raw":"C3,D3","src":"Roster!F113"},{"date":"2027-03-18","session":"PM","dept":"Periodontology","groups":["C2","D2"],"raw":"C2,D2","src":"Roster!G113"},{"date":"2027-03-19","session":"PM","dept":"Periodontology","groups":["C1","D1"],"raw":"C1,D1","src":"Roster!H113"},{"date":"2027-03-23","session":"AM","dept":"Prosthetic","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!E115"},{"date":"2027-03-24","session":"AM","dept":"Prosthetic","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!F115"},{"date":"2027-03-25","session":"AM","dept":"Prosthetic","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!G115"},{"date":"2027-03-23","session":"AM","dept":"Restorative","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!E116"},{"date":"2027-03-24","session":"AM","dept":"Restorative","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!F116"},{"date":"2027-03-25","session":"AM","dept":"Restorative","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!G116"},{"date":"2027-03-23","session":"AM","dept":"Periodontology","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!E117"},{"date":"2027-03-24","session":"AM","dept":"Periodontology","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!F117"},{"date":"2027-03-25","session":"AM","dept":"Periodontology","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!G117"},{"date":"2027-03-24","session":"PM","dept":"Prosthetic","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!F118"},{"date":"2027-03-25","session":"PM","dept":"Prosthetic","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!G118"},{"date":"2027-03-24","session":"PM","dept":"Restorative","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!F119"},{"date":"2027-03-25","session":"PM","dept":"Restorative","groups":["G1","H1"],"raw":"G1,H1","src":"Roster!G119"},{"date":"2027-03-24","session":"PM","dept":"Periodontology","groups":["G3","H3"],"raw":"G3,H3","src":"Roster!F120"},{"date":"2027-03-25","session":"PM","dept":"Periodontology","groups":["G2","H2"],"raw":"G2,H2","src":"Roster!G120"},{"date":"2027-03-29","session":"AM","dept":"Prosthetic","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!D122"},{"date":"2027-03-30","session":"AM","dept":"Prosthetic","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!E122"},{"date":"2027-03-31","session":"AM","dept":"Prosthetic","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!F122"},{"date":"2027-04-01","session":"AM","dept":"Prosthetic","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!G122"},{"date":"2027-04-02","session":"AM","dept":"Prosthetic","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!H122"},{"date":"2027-03-29","session":"AM","dept":"Restorative","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!D123"},{"date":"2027-03-30","session":"AM","dept":"Restorative","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!E123"},{"date":"2027-03-31","session":"AM","dept":"Restorative","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!F123"},{"date":"2027-04-01","session":"AM","dept":"Restorative","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!G123"},{"date":"2027-04-02","session":"AM","dept":"Restorative","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!H123"},{"date":"2027-03-29","session":"AM","dept":"Periodontology","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!D124"},{"date":"2027-03-30","session":"AM","dept":"Periodontology","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!E124"},{"date":"2027-03-31","session":"AM","dept":"Periodontology","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!F124"},{"date":"2027-04-01","session":"AM","dept":"Periodontology","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!G124"},{"date":"2027-04-02","session":"AM","dept":"Periodontology","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!H124"},{"date":"2027-03-29","session":"PM","dept":"Prosthetic","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!D125"},{"date":"2027-03-31","session":"PM","dept":"Prosthetic","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!F125"},{"date":"2027-04-01","session":"PM","dept":"Prosthetic","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!G125"},{"date":"2027-04-02","session":"PM","dept":"Prosthetic","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!H125"},{"date":"2027-03-29","session":"PM","dept":"Restorative","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!D126"},{"date":"2027-03-31","session":"PM","dept":"Restorative","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!F126"},{"date":"2027-04-01","session":"PM","dept":"Restorative","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!G126"},{"date":"2027-04-02","session":"PM","dept":"Restorative","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!H126"},{"date":"2027-03-29","session":"PM","dept":"Periodontology","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!D127"},{"date":"2027-03-31","session":"PM","dept":"Periodontology","groups":["B3","C3"],"raw":"B3,C3","src":"Roster!F127"},{"date":"2027-04-01","session":"PM","dept":"Periodontology","groups":["B2","C2"],"raw":"B2,C2","src":"Roster!G127"},{"date":"2027-04-02","session":"PM","dept":"Periodontology","groups":["B1","C1"],"raw":"B1,C1","src":"Roster!H127"},{"date":"2027-04-05","session":"AM","dept":"Prosthetic","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!D129"},{"date":"2027-04-06","session":"AM","dept":"Prosthetic","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!E129"},{"date":"2027-04-07","session":"AM","dept":"Prosthetic","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!F129"},{"date":"2027-04-08","session":"AM","dept":"Prosthetic","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!G129"},{"date":"2027-04-09","session":"AM","dept":"Prosthetic","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!H129"},{"date":"2027-04-05","session":"AM","dept":"Restorative","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!D130"},{"date":"2027-04-06","session":"AM","dept":"Restorative","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!E130"},{"date":"2027-04-07","session":"AM","dept":"Restorative","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!F130"},{"date":"2027-04-08","session":"AM","dept":"Restorative","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!G130"},{"date":"2027-04-09","session":"AM","dept":"Restorative","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!H130"},{"date":"2027-04-05","session":"AM","dept":"Periodontology","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!D131"},{"date":"2027-04-06","session":"AM","dept":"Periodontology","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!E131"},{"date":"2027-04-07","session":"AM","dept":"Periodontology","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!F131"},{"date":"2027-04-08","session":"AM","dept":"Periodontology","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!G131"},{"date":"2027-04-09","session":"AM","dept":"Periodontology","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!H131"},{"date":"2027-04-05","session":"PM","dept":"Prosthetic","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!D132"},{"date":"2027-04-07","session":"PM","dept":"Prosthetic","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!F132"},{"date":"2027-04-08","session":"PM","dept":"Prosthetic","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!G132"},{"date":"2027-04-09","session":"PM","dept":"Prosthetic","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!H132"},{"date":"2027-04-05","session":"PM","dept":"Restorative","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!D133"},{"date":"2027-04-07","session":"PM","dept":"Restorative","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!F133"},{"date":"2027-04-08","session":"PM","dept":"Restorative","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!G133"},{"date":"2027-04-09","session":"PM","dept":"Restorative","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!H133"},{"date":"2027-04-05","session":"PM","dept":"Periodontology","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!D134"},{"date":"2027-04-07","session":"PM","dept":"Periodontology","groups":["F3","G3"],"raw":"F3,G3","src":"Roster!F134"},{"date":"2027-04-08","session":"PM","dept":"Periodontology","groups":["F2","G2"],"raw":"F2,G2","src":"Roster!G134"},{"date":"2027-04-09","session":"PM","dept":"Periodontology","groups":["F1","G1"],"raw":"F1,G1","src":"Roster!H134"}],"atc":[{"date":"2026-11-30","clinic":1,"group":"G","src":"PDF p.3, Sp.C 1, column M 30"},{"date":"2026-11-30","clinic":2,"group":"H","src":"PDF p.3, Sp.C 2, column M 30"},{"date":"2026-12-02","clinic":3,"group":"G","src":"PDF p.3, Sp.C 3, column W 02"},{"date":"2026-12-02","clinic":4,"group":"H","src":"PDF p.3, Sp.C 4, column W 02"},{"date":"2026-12-03","clinic":5,"group":"G","src":"PDF p.3, Sp.C 5, column T 03"},{"date":"2026-12-03","clinic":6,"group":"H","src":"PDF p.3, Sp.C 6, column T 03"},{"date":"2026-12-04","clinic":7,"group":"G","src":"PDF p.3, Sp.C 7, column F 04"},{"date":"2026-12-04","clinic":8,"group":"H","src":"PDF p.3, Sp.C 8, column F 04"},{"date":"2026-12-07","clinic":1,"group":"C","src":"PDF p.3, Sp.C 1, column M 07"},{"date":"2026-12-07","clinic":2,"group":"D","src":"PDF p.3, Sp.C 2, column M 07"},{"date":"2026-12-09","clinic":3,"group":"C","src":"PDF p.3, Sp.C 3, column W 09"},{"date":"2026-12-09","clinic":4,"group":"D","src":"PDF p.3, Sp.C 4, column W 09"},{"date":"2026-12-10","clinic":5,"group":"C","src":"PDF p.3, Sp.C 5, column T 10"},{"date":"2026-12-10","clinic":6,"group":"D","src":"PDF p.3, Sp.C 6, column T 10"},{"date":"2026-12-11","clinic":7,"group":"C","src":"PDF p.3, Sp.C 7, column F 11"},{"date":"2026-12-11","clinic":8,"group":"D","src":"PDF p.3, Sp.C 8, column F 11"},{"date":"2026-12-14","clinic":1,"group":"F","src":"PDF p.3, Sp.C 1, column M 14"},{"date":"2026-12-14","clinic":2,"group":"G","src":"PDF p.3, Sp.C 2, column M 14"},{"date":"2026-12-16","clinic":3,"group":"F","src":"PDF p.3, Sp.C 3, column W 16"},{"date":"2026-12-16","clinic":4,"group":"G","src":"PDF p.3, Sp.C 4, column W 16"},{"date":"2026-12-17","clinic":5,"group":"F","src":"PDF p.3, Sp.C 5, column T 17"},{"date":"2026-12-17","clinic":6,"group":"G","src":"PDF p.3, Sp.C 6, column T 17"},{"date":"2026-12-18","clinic":7,"group":"F","src":"PDF p.3, Sp.C 7, column F 18"},{"date":"2026-12-18","clinic":8,"group":"G","src":"PDF p.3, Sp.C 8, column F 18"},{"date":"2027-01-04","clinic":1,"group":"B","src":"PDF p.3, Sp.C 1, column M 04"},{"date":"2027-01-04","clinic":2,"group":"C","src":"PDF p.3, Sp.C 2, column M 04"},{"date":"2027-01-06","clinic":3,"group":"B","src":"PDF p.3, Sp.C 3, column W 06"},{"date":"2027-01-06","clinic":4,"group":"C","src":"PDF p.3, Sp.C 4, column W 06"},{"date":"2027-01-07","clinic":5,"group":"B","src":"PDF p.3, Sp.C 5, column T1 07"},{"date":"2027-01-07","clinic":6,"group":"C","src":"PDF p.3, Sp.C 6, column T1 07"},{"date":"2027-01-08","clinic":7,"group":"B","src":"PDF p.3, Sp.C 7, column F1 08"},{"date":"2027-01-08","clinic":8,"group":"C","src":"PDF p.3, Sp.C 8, column F1 08"},{"date":"2027-01-11","clinic":1,"group":"E","src":"PDF p.3, Sp.C 1, column M 11"},{"date":"2027-01-11","clinic":2,"group":"F","src":"PDF p.3, Sp.C 2, column M 11"},{"date":"2027-01-13","clinic":3,"group":"E","src":"PDF p.3, Sp.C 3, column W 13"},{"date":"2027-01-13","clinic":4,"group":"F","src":"PDF p.3, Sp.C 4, column W 13"},{"date":"2027-01-14","clinic":5,"group":"E","src":"PDF p.3, Sp.C 5, column T 14"},{"date":"2027-01-14","clinic":6,"group":"F","src":"PDF p.3, Sp.C 6, column T 14"},{"date":"2027-01-18","clinic":1,"group":"A","src":"PDF p.3, Sp.C 1, column M 18"},{"date":"2027-01-18","clinic":2,"group":"B","src":"PDF p.3, Sp.C 2, column M 18"},{"date":"2027-01-20","clinic":3,"group":"A","src":"PDF p.3, Sp.C 3, column W 20"},{"date":"2027-01-20","clinic":4,"group":"B","src":"PDF p.3, Sp.C 4, column W 20"},{"date":"2027-01-21","clinic":5,"group":"A","src":"PDF p.3, Sp.C 5, column T 21"},{"date":"2027-01-21","clinic":6,"group":"B","src":"PDF p.3, Sp.C 6, column T 21"},{"date":"2027-02-01","clinic":1,"group":"D","src":"PDF p.4, Sp.C 1, column M 01"},{"date":"2027-02-01","clinic":2,"group":"E","src":"PDF p.4, Sp.C 2, column M 01"},{"date":"2027-02-03","clinic":3,"group":"D","src":"PDF p.4, Sp.C 3, column W 03"},{"date":"2027-02-03","clinic":4,"group":"E","src":"PDF p.4, Sp.C 4, column W 03"},{"date":"2027-02-05","clinic":7,"group":"D","src":"PDF p.4, Sp.C 7, column F 05"},{"date":"2027-02-05","clinic":8,"group":"E","src":"PDF p.4, Sp.C 8, column F 05"},{"date":"2027-02-08","clinic":1,"group":"H","src":"PDF p.4, Sp.C 1, column M 08"},{"date":"2027-02-08","clinic":2,"group":"A","src":"PDF p.4, Sp.C 2, column M 08"},{"date":"2027-02-10","clinic":3,"group":"H","src":"PDF p.4, Sp.C 3, column W 10"},{"date":"2027-02-10","clinic":4,"group":"A","src":"PDF p.4, Sp.C 4, column W 10"},{"date":"2027-02-11","clinic":5,"group":"H","src":"PDF p.4, Sp.C 5, column T 11"},{"date":"2027-02-11","clinic":6,"group":"A","src":"PDF p.4, Sp.C 6, column T 11"},{"date":"2027-02-12","clinic":7,"group":"H","src":"PDF p.4, Sp.C 7, column F 12"},{"date":"2027-02-12","clinic":8,"group":"A","src":"PDF p.4, Sp.C 8, column F 12"},{"date":"2027-02-15","clinic":1,"group":"G","src":"PDF p.4, Sp.C 1, column M 15"},{"date":"2027-02-15","clinic":2,"group":"H","src":"PDF p.4, Sp.C 2, column M 15"},{"date":"2027-02-17","clinic":3,"group":"G","src":"PDF p.4, Sp.C 3, column W 17"},{"date":"2027-02-17","clinic":4,"group":"H","src":"PDF p.4, Sp.C 4, column W 17"},{"date":"2027-02-18","clinic":5,"group":"G","src":"PDF p.4, Sp.C 5, column T 18"},{"date":"2027-02-18","clinic":6,"group":"H","src":"PDF p.4, Sp.C 6, column T 18"},{"date":"2027-02-19","clinic":7,"group":"G","src":"PDF p.4, Sp.C 7, column F 19"},{"date":"2027-02-19","clinic":8,"group":"H","src":"PDF p.4, Sp.C 8, column F 19"},{"date":"2027-02-22","clinic":1,"group":"C","src":"PDF p.4, Sp.C 1, column M 22"},{"date":"2027-02-22","clinic":2,"group":"D","src":"PDF p.4, Sp.C 2, column M 22"},{"date":"2027-02-24","clinic":3,"group":"C","src":"PDF p.4, Sp.C 3, column W 24"},{"date":"2027-02-24","clinic":4,"group":"D","src":"PDF p.4, Sp.C 4, column W 24"},{"date":"2027-02-25","clinic":5,"group":"C","src":"PDF p.4, Sp.C 5, column T 25"},{"date":"2027-02-25","clinic":6,"group":"D","src":"PDF p.4, Sp.C 6, column T 25"},{"date":"2027-02-26","clinic":7,"group":"C","src":"PDF p.4, Sp.C 7, column F 26"},{"date":"2027-02-26","clinic":8,"group":"D","src":"PDF p.4, Sp.C 8, column F 26"},{"date":"2027-03-01","clinic":1,"group":"F","src":"PDF p.4, Sp.C 1, column M 01"},{"date":"2027-03-01","clinic":2,"group":"G","src":"PDF p.4, Sp.C 2, column M 01"},{"date":"2027-03-03","clinic":3,"group":"F","src":"PDF p.4, Sp.C 3, column W 03"},{"date":"2027-03-03","clinic":4,"group":"G","src":"PDF p.4, Sp.C 4, column W 03"},{"date":"2027-03-04","clinic":5,"group":"F","src":"PDF p.4, Sp.C 5, column T 04"},{"date":"2027-03-04","clinic":6,"group":"G","src":"PDF p.4, Sp.C 6, column T 04"},{"date":"2027-03-05","clinic":7,"group":"F","src":"PDF p.4, Sp.C 7, column F 05"},{"date":"2027-03-05","clinic":8,"group":"G","src":"PDF p.4, Sp.C 8, column F 05"},{"date":"2027-03-08","clinic":1,"group":"B","src":"PDF p.4, Sp.C 1, column M 08"},{"date":"2027-03-08","clinic":2,"group":"C","src":"PDF p.4, Sp.C 2, column M 08"},{"date":"2027-03-11","clinic":5,"group":"B","src":"PDF p.4, Sp.C 5, column T 11"},{"date":"2027-03-11","clinic":6,"group":"C","src":"PDF p.4, Sp.C 6, column T 11"},{"date":"2027-03-12","clinic":7,"group":"B","src":"PDF p.4, Sp.C 7, column F 12"},{"date":"2027-03-12","clinic":8,"group":"C","src":"PDF p.4, Sp.C 8, column F 12"},{"date":"2027-03-15","clinic":1,"group":"E","src":"PDF p.4, Sp.C 1, column M 15"},{"date":"2027-03-15","clinic":2,"group":"F","src":"PDF p.4, Sp.C 2, column M 15"},{"date":"2027-03-17","clinic":3,"group":"E","src":"PDF p.4, Sp.C 3, column W 17"},{"date":"2027-03-17","clinic":4,"group":"F","src":"PDF p.4, Sp.C 4, column W 17"},{"date":"2027-03-18","clinic":5,"group":"E","src":"PDF p.4, Sp.C 5, column T 18"},{"date":"2027-03-18","clinic":6,"group":"F","src":"PDF p.4, Sp.C 6, column T 18"},{"date":"2027-03-19","clinic":7,"group":"E","src":"PDF p.4, Sp.C 7, column F 19"},{"date":"2027-03-19","clinic":8,"group":"F","src":"PDF p.4, Sp.C 8, column F 19"},{"date":"2027-03-24","clinic":3,"group":"A","src":"PDF p.5, Sp.C 3, column W 24"},{"date":"2027-03-24","clinic":4,"group":"B","src":"PDF p.5, Sp.C 4, column W 24"},{"date":"2027-03-25","clinic":5,"group":"A","src":"PDF p.5, Sp.C 5, column T 25"},{"date":"2027-03-25","clinic":6,"group":"B","src":"PDF p.5, Sp.C 6, column T 25"},{"date":"2027-03-29","clinic":1,"group":"D","src":"PDF p.5, Sp.C 1, column M 29"},{"date":"2027-03-29","clinic":2,"group":"E","src":"PDF p.5, Sp.C 2, column M 29"},{"date":"2027-03-31","clinic":3,"group":"D","src":"PDF p.5, Sp.C 3, column W 31"},{"date":"2027-03-31","clinic":4,"group":"E","src":"PDF p.5, Sp.C 4, column W 31"},{"date":"2027-04-01","clinic":5,"group":"D","src":"PDF p.5, Sp.C 5, column T 01"},{"date":"2027-04-01","clinic":6,"group":"E","src":"PDF p.5, Sp.C 6, column T 01"},{"date":"2027-04-02","clinic":7,"group":"D","src":"PDF p.5, Sp.C 7, column F 02"},{"date":"2027-04-02","clinic":8,"group":"E","src":"PDF p.5, Sp.C 8, column F 02"},{"date":"2027-04-05","clinic":1,"group":"H","src":"PDF p.5, Sp.C 1, column M 05"},{"date":"2027-04-05","clinic":2,"group":"A","src":"PDF p.5, Sp.C 2, column M 05"},{"date":"2027-04-07","clinic":3,"group":"H","src":"PDF p.5, Sp.C 3, column W 07"},{"date":"2027-04-07","clinic":4,"group":"A","src":"PDF p.5, Sp.C 4, column W 07"},{"date":"2027-04-08","clinic":5,"group":"H","src":"PDF p.5, Sp.C 5, column T 08"},{"date":"2027-04-08","clinic":6,"group":"A","src":"PDF p.5, Sp.C 6, column T 08"},{"date":"2027-04-09","clinic":7,"group":"H","src":"PDF p.5, Sp.C 7, column F 09"},{"date":"2027-04-09","clinic":8,"group":"A","src":"PDF p.5, Sp.C 8, column F 09"}],"notes":[{"type":"correction","date":"2027-03-03","text":"Restorative AM on 2027-03-03: source prints D2/E2, calendar uses D3/E3. Printed D2,E2 clashes with Prosthetic D2,E2 in the same session and breaks the 1-2-3 rotation. Treated as a typo (user decision 2026-12-03). Remove this entry if the department re-issues the roster."},{"type":"unconfirmed","date":"2027-01-18","text":"AOH roster Mon 18 Jan afternoon follows a different pattern from other weeks. Kept exactly as printed; user could not confirm (2026-12-03)."},{"type":"unconfirmed","date":"2027-02-05","text":"AOH roster Fri 5 Feb afternoon follows a different pattern from other weeks. Kept exactly as printed; user could not confirm (2026-12-03)."}],"students":{"salt":"346c24f81ec62c3d","number_width":3,"count":116,"map":{"5ae856641d6bfb0a8eb26dfbf285458fd70596ce7094d0c680420146d1219cc8":["A",["1"]],"90009d782ec073deabf1c52eb13acad2c5edaaf00f0279385560cdae382f1afd":["A",["1"]],"73f98684729e7d47c3a7a155ab1ea04ca866ede562c36d0511f73d4b7657af6e":["A",["1"]],"de6121efa1abbe7cf53122e4f9a9173119ed3bd6d9ddaa431a2b9153a8a53e9b":["A",["1"]],"208d49b715fd601a65db02efc11bd990e6a99ca70c5f760f27b6deab56e322c5":["A",["1"]],"557bb3fa378738d08b2ff503d6d31428caacd40acd2bf1deea54708d03c50c33":["A",["2"]],"8ff0546a5030bdfb1333523bd11507e65c4a9ac4512795791cb454ff264a8208":["A",["2"]],"05b39e4a76aff568ee5c4d10450ab9a1b9cd1662e9a6def13de6602d4c9a15c8":["A",["2"]],"9c8d28e725c7c57940789464fbd44be4167c90ca71adc5e44725d80cf65f1795":["A",["2"]],"3f6156c0a4dd0753947c17c992a46cb3b6b9d0d206487eb0a25e57f3ab9a6d44":["A",["2"]],"521880320aa01a9294918b456e0abf75911d560974f6f418dcaae9f93fc59a6c":["A",["3"]],"78f61d9d85ee8aca977a4bfc4f40b27cf42740e376b67c412d9fa49270a5cd5f":["A",["3"]],"b7ffaaf19e133484e2d47af53cbef1107fcc88c2d6c85517996e561a44768119":["A",["3"]],"49b2d45be7da2ac6bfb77e119b7b7c390e83d0e7fc13c9612b368418bd95ec04":["A",["3"]],"c18f7cb9962599b9a096eb144d36628fe5c4ff24939077456704d7c2e828dc9b":["A",["3"]],"8d11f74fa7527296b7e9d8a80d936ee1975493de90b2d7457cdcbd95367c0cde":["B",["1"]],"c5941e632371cab22b8b4159e0b7aaf584acb05996d241ad30dcab64518f6982":["B",["1"]],"b9bef81ae00c77eec052814545a7b5381e04563f81a62d444f1c4006827b6035":["B",["1"]],"ac4505ba2818261b073a224a597bf30ae505002ab1db2cec9d9235b6ebaabaa3":["B",["1"]],"9cb44120ae9f03cd49d2070a3ef656ad99972a337ce44f2b7af98266f3b884ba":["B",["1"]],"63c45da9425d0d4cff2b66cb9561f66c1a37c598bcfe3530fd324c284ae250d2":["B",["2"]],"50cfa5ea584a7daf83a63b784bfec7fd1b3015092b16932a0b4e328202f501ab":["B",["2"]],"94ff305cf50058227e72d0eb43a1317521af53f20568664d8404ab7ad21c132e":["B",["2"]],"0d65c0fdace981ebe78d40b68828e3fe5819e9e9fe92bf9db2b91ccaeb15adc8":["B",["2"]],"432ba3c7203dcf6b7b0eb5220120577a746d5fa0c814c18a08043c0697d51449":["B",["2"]],"bf389a51905bec0779a6e183380a1adaa2bb1e3383ba5e456b9b6688d1194504":["B",["3"]],"f07fa7092e85733c5fbe7d5ffbebbafc8ab25443d2ad8c22bf635a9590af5ca1":["B",["3"]],"473638ec01f0f0432118bf6291def2536b68f5509252128ecc13b06a56bd5750":["B",["3"]],"e0f03f96a45c0b1c8c23fd3ab9525fffb3a7a10452bf45640379aca0c73e22fb":["B",["3"]],"f11a70305361360046679f6f92de7e787378251c829cd432a984854d6aa1c274":["C",["1"]],"e99a95bfc65e03ed1355249bb1eadf9dd7eba9d9a3480bddeb813b49cc828901":["C",["1"]],"5805b2f2cb65625d4481b8237be4d9f552383c1502635c8f4a7334240347660b":["C",["1"]],"4cfa607ad3658118d04aa5d63fe1e71396327efb05e35913052e637e2df4cd56":["C",["1"]],"61ed5012d3312c849c0c84759294b708782473eca0e638d7de3720eaec3d9236":["C",["1"]],"2228a6c0a1a768a65c3d8573af1ff41e0054c6ebad208c347fba9cab7573af35":["C",["2"]],"81e82828fa34db8c95b937ec9babeb7509eca1009abaf38cd839f5c1db96be55":["C",["2"]],"76978f1de30fb0363a0e40b9104547ce607650a064d46ee2192c2f71c024f684":["C",["2"]],"c18a6e88d50d3123fb5542176daab957c1f1aa8632b449e998cc658b359c99a3":["C",["2"]],"3bd0016ff5a20a0cdb52e3a1213d7aba98464329736983a1e3bfdb2ff73d13f3":["C",["2"]],"65981bc55633feb0189317c41e243af387b8aea2da72ee32d31b2a990d6f7048":["C",["3"]],"21365ed3e695c293064cefebb55bff9e4238f16cd6e1e3309a2c2af9897e4f88":["C",["3"]],"6f0ad1ab0b9965cd0d6587823d88f0f6843feeeb6f85f4f1630fa7476f986c71":["C",["3"]],"15811a49965537ca144ad2d80ce3d055caba96fed137edd2528fabcdf661c617":["C",["3"]],"3dc78edf74fe316b1493c00868537fa0ccc00f7d96843fc78a9e219a40187dc1":["C",["3"]],"e5c2a9c091cddfb6de96fe5e67ce663960cad01f3465c572310fd1887c1b0cb4":["D",["1"]],"95a3e9234258a35a47104ab040cea25a7a0719785a10839cc1b4ebff49cb9b1b":["D",["1"]],"a3eef2f8edb1e65d60500da612a5fe13ddc9c6ef4fbb2f1f878f46555b843ab8":["D",["1"]],"8dfb0fad6f12b50344b0d5c6f7645be61d9e348b33a5e45c11daaf8d86aa7fb3":["D",["1"]],"e5bfdc3fb0139d5773b687d99a1eff2065d456603cb994d44b1c78815f8e65be":["D",["1"]],"553d847b194fda808a12669e9e525f94108c41b9d11e4876980bce2c92170fea":["D",["2"]],"f6818693257ec1afed0819252a09fdfab3fc484be4ec93c0813f0c0ae7a5f49f":["D",["2"]],"25b5dc8b445d5ddcea0428f4fad022f1533f6028d658b6275bd0f33d1bf462d0":["D",["2"]],"c78bab0645e5002e16433c5e176e593cccf519d939b331913456aa312bc3d715":["D",["2"]],"7344ade9ac767589faa3209b3e6a52d2f260d8d1a42c8ae959471c5bcd1c2038":["D",["2"]],"9629a9fc7d4fabfc9bb8cf7dfc921729061cfff3f16d80cfe6161b76dbb0d402":["D",["3"]],"dcb41b77f15f4d5d892da87652595c70dd8e91b48c57c0983e5e2bcb8cb454fa":["D",["3"]],"da3ed7d94c4ab335ecc36f4d0e7951055db87ba6fc6304697f15ad4a4a5d0990":["D",["3"]],"a6a5c8517f4fdb027c801ef596f7cc69e0626a2757dac97e5968581a5dc1f80e":["D",["3"]],"77f20fa5d6cedf020247f17f6464ef6c5ac9e929ef6250ebcc03f057af0520c7":["E",["1"]],"d07b1da5d8bf2f5c00e03b9e7e50047a52f50b035df5b50c7c8daf7bc9dbbeac":["E",["1"]],"75f45e58ab94ca009e52c6872213626b553a73a9bb30634dcd4287f353de9a8a":["E",["1"]],"c6c814e66ee4fe3a3da6108b1803557eda2ff003f405e7db013e1b7fe7eb4e09":["E",["1"]],"9928a8418a6b40bd7f903b83afd1c1a30e023e98f937c00beeff11c77f900aec":["E",["1"]],"b95c345a288dea31c9a0bbf9ff680cb06d6071613faa1146e5292cddd9d90f8c":["E",["2"]],"b9bf9a0eca149b19a6be47fa39eae0a8628cc408e0a3121cfe05b59ddd8a6e8e":["E",["2"]],"56502a6731bdea53e46b22eacb586ece93ba88ca8fce2fa364610332e09a7a60":["E",["2"]],"4b65815885b2e1e47a6225fa1596162ac8f6d95509d4b5b3e3e111823c1eca2f":["E",["2"]],"78456345aa5e74ae684d4236df72f5ee457278f32e47475fe77a8a7656c46135":["E",["2"]],"244443b721001ed114d91c200108f8f40eb35da1d4c998f0718c02730dff380a":["E",["3"]],"db5c4a9b236fa2cbbba954ee70a1ec865631a2b9c11a82825a7c92013c94c20b":["E",["3"]],"d3f46c4b79c84a346826af0501c9c9ee9ce1132e141f32f2fb4ac5a1678e475b":["E",["3"]],"dc06b4d64d0cc2e05d29749e625a8baa36d5e623e087382a3754affe0b0ddc97":["E",["3"]],"52148ad82c59ab8b8df773e160516fb68b5f9b98115b09c046202d0dda75593d":["E",["3"]],"15e723f08b3435f3b155049194f8ba55a7e8992477c954be0143e9a4171e6ae3":["F",["1"]],"8c5d782fb3bb53e5c7e463a82cc46756712fdb5fa2d3832b02dcc8c1224a4d47":["F",["1"]],"1cdf9fb78b370c9cf17c9c5a3b74e0a8a78df3705bce4060ecf40b4d443e0d94":["F",["1"]],"0871c501ff6fa42bdeb4ef7c991ddffdfc7f049832e502a770bc825ed0e761e9":["F",["1"]],"193511b196cbaa34a7af96d2c4de41d7f088fa74701bcab0073b067a220e2881":["F",["1"]],"17a15501bfabcd59102131c8b2e855704c65e45d782a56b790c9b423cdd780f4":["F",["2"]],"13d05bf918310eef272e18ec84c904676df855dc853473ee90e5b7bc3bb8f6bd":["F",["2"]],"4d7f13885ca9db30b24e7ec7cd5042820fc618eaf7c8bef12e1ae7524bbba3c8":["F",["2"]],"6ac246860cf8ecdc2476728e61b85cd6e453548ca625aa02429d82c04fe24159":["F",["2"]],"3bfba55ccc0c7c7563aac2f2a35711b10b58685b4160171dbcd8a28fb08a4aa9":["F",["2"]],"801d8860ce14162c0547b6560b8920c15d7f2aa0eccca711065bfb4ce43a7339":["F",["3"]],"5c00e7d302abd6773d76421ef3974f0e7d9b6aba1b3d75e1c6ff5b74ab9cd3ec":["F",["3"]],"dd0a9aaa260a927426d2620476b12099841bc247d19a0eeff02b35df45ed5987":["F",["3"]],"a0807bef5faf6cfdb42a2fcc805623377b7802baf21e70c444bbee6f3598d3ff":["F",["3"]],"c79673f23410676e915bfe711f749d11d55312aa839cc8f46c4dc04cf3f69911":["G",["1"]],"41e4ccafb9b190309e8ee3b0c0c14e93f65cfa137c6cb674b008f5b9f4f1a089":["G",["1"]],"054d6a206835087340e5c0505c7c67fd8f7fd86558b15502cbadcbeaa1f31392":["G",["1"]],"cf8c6926285ca20f269465f1645b1612d1f94330d35f2d8f3f1370bcd7a2e479":["G",["1"]],"dddc1b064a820b71af4cdab1878b3bedd24346a0dc731cc4cf2cc8f0bbfa7eba":["G",["1"]],"07b53ca72323c323627d5575c6128e80ef6e5d5828073dbe2aa1067eed92e3a6":["G",["2"]],"36575048df6b134913334fecb192d337b6e800618984464971a45d67293d0b40":["G",["2"]],"4e5799461b312cb81a1061b1421aefd826718d799aae68342cc1fbfd1674f9a4":["G",["2"]],"0e2f74fc498d681ae5a8a6b3955aa51e65f5463c13539600b14d2aaec286ed4f":["G",["2"]],"3446a816ce0c0eccb6678949d3a7ddb17919868d21b98ed0c6795aa4e16ae098":["G",["2"]],"25c4df3e83a1e127df1ef7f5c49546ef568a46ace71993dde627071d72c57507":["G",["3"]],"dea4ee81bd6736c74c3a5e85f051ffa5e3a27f603a05624e4a676eef5eb87259":["G",["3"]],"e337d7d19cca4b3d557ba889775a0acc8ae7eee24c9851ac586a3f251a72528c":["G",["3"]],"bc0df625b11487ecc5e00b1cd7ec27f5963b4fb8e66b12def5215e6a9aa101cd":["G",["3"]],"8d43586931b195ca11b444a8916b65481381f754d336bb7fe4a727a9a4c457de":["G",["3"]],"20c367418f59c016e7f1820dcc7cba32926c5b0b35d7d29dded11a6b82ea30ab":["H",["1"]],"b1452d44e1af2f22a4dfe6684c9e01409e6ecb5671931a289893bbb9620bfd96":["H",["1"]],"01e628d9f013e3fee20a4089ff8542992adf77012cce3f5f3520c60b5518d9b9":["H",["1"]],"d5c932a4177a08f84d4064899f97e6f8860b9a3a16b3a93c68d7a02c2f69814d":["H",["1"]],"e63ae0ac62672293854701fe0219cd02152ec760e56c6738176f483009184dfd":["H",["1"]],"9c69c2edfe2a6eee617d5349dfb8e63792a877096f5dd957e97546ad52f0ae57":["H",["2"]],"49e170701ca98c4521a7b4e819200a0c960f8592ac8c8eacf382c0ebbb9e32c4":["H",["2"]],"fde1f480fa2e35060fa1434ed3359f0f9beb459052ac5a83e24d50bdf90225be":["H",["2"]],"087e60756aec3933327e3c2ccb6bb36c59451888a253bafe9a75d7d1b7d297a0":["H",["2"]],"7ff87558f19272c90d8214507cde2589f6767b339579ef62cb5b60887e2601ba":["H",["2"]],"1b2156c293067a1a8ed2b04377522acd2e8757b5c62c3953e7e49cf42e5b13a9":["H",["3"]],"591ba23d07c72ff19ee9790e0390d95d66f2b926593aacf70cfac7616a381c7b":["H",["3"]],"a53d966193d084d7adfc3a0cff7a81f1b0f659782f6bcdb46c9026adcdba235b":["H",["3"]],"0bcd33a8f762dc10ffff8f6cc47b2991b7aabfb75ccfa62bc2f9ded3ef6e67a8":["H",["3"]]}},"changes":null};
+(function () {
+  const C = RotationCore;
+  const $ = (id) => document.getElementById(id);
+  const LET = "ABCDEFGH".split("");
+  const RLIST = [["cohc", "COHC", "cohc"], ["os", "Oral Surgery", "oralSurgery"], ["aoh", "AOH", "aoh"], ["atc", "ATC", "atc"]];
+  let state = { main: "A", sub: "1", ov: {}, dc: true, rem: "0", view: "grid", mode: "one" };
+  try { const s = JSON.parse(localStorage.getItem("rotation-cal-v1") || "null"); if (s && LET.includes(s.main)) state = Object.assign(state, s); } catch (e) {}
+  let pending = null; // sub-group the class list could not settle: { group, subs }
+  const save = () => { try { localStorage.setItem("rotation-cal-v1", JSON.stringify(state)); } catch (e) {} };
+  const sel = () => ({ cohc: state.ov.cohc || state.main, oralSurgery: state.ov.oralSurgery || state.main,
+                       aoh: state.ov.aoh || state.main, aohSub: state.sub, atc: state.ov.atc || state.main });
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const fmtShort = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${C.MON[m - 1]}`; };
+
+  function chips(host, name, values, current, onPick, labelFn) {
+    host.textContent = "";
+    values.forEach((v) => {
+      const id = `${name}-${v}`;
+      const i = el("input"); i.type = "radio"; i.name = name; i.id = id; i.value = v; i.checked = v === current;
+      i.addEventListener("change", () => onPick(v));
+      const l = el("label", null, labelFn ? labelFn(v) : v); l.htmlFor = id;
+      host.append(i, l);
+    });
+  }
+
+  function buildAdvanced() {
+    const g = $("advGrid"); g.textContent = "";
+    RLIST.forEach(([cls, name, key]) => {
+      const box = el("div"); const lab = el("span", "label", name + " group");
+      const s = el("select"); s.id = "ov-" + key;
+      const o0 = el("option", null, `Main group (${state.main})`); o0.value = ""; s.append(o0);
+      LET.forEach((x) => { const o = el("option", null, x); o.value = x; s.append(o); });
+      s.value = state.ov[key] || "";
+      s.addEventListener("change", () => { if (s.value) state.ov[key] = s.value; else delete state.ov[key]; render(); });
+      box.append(lab, s); g.append(box);
+    });
+  }
+
+  function render() {
+    save();
+    chips($("mainChips"), "main", LET, state.main, (v) => { state.main = v; buildAdvanced(); render(); });
+    if (pending && pending.group !== state.main) pending = null;
+    const subValues = pending ? pending.subs : ["1", "2", "3"];
+    chips($("subChips"), "sub", subValues, pending ? null : state.sub, (v) => { state.sub = v; pending = null; setLk("Sub-group " + state.main + v + " selected.", "ok"); render(); }, (v) => state.ov.aoh ? state.ov.aoh + v : state.main + v);
+    $("dl").disabled = !!pending; $("cp").disabled = !!pending; $("sh").disabled = !!pending;
+    chips($("modeChips"), "mode", ["one", "split"], state.mode, (v) => { state.mode = v; render(); }, (v) => v === "one" ? "One calendar" : "A calendar per rotation");
+    $("oneBtns").hidden = state.mode !== "one"; $("split").hidden = state.mode !== "split";
+    document.querySelectorAll("#advGrid select").forEach((s) => { if (s.options[0]) s.options[0].textContent = `Main group (${state.main})`; });
+    $("optDC").checked = state.dc; $("optRem").value = state.rem;
+    chips($("viewChips"), "view", ["grid", "list"], state.view, (v) => { state.view = v; render(); }, (v) => v === "grid" ? "Grid" : "List");
+    $("grid").hidden = state.view !== "grid"; $("weeks").hidden = state.view !== "list";
+
+    const S = sel();
+    const res = C.buildEvents(DATA, S, { dataCollection: state.dc });
+    const timed = res.events.filter((e) => !e.allDay);
+    const first = res.events[0], last = res.events[res.events.length - 1];
+    $("count").textContent = pending ? "Choose your sub-group" : `${res.events.length} events`;
+    const sm = el("small", null, `${first ? fmtShort(first.date) : ""} to ${last ? fmtShort(last.endDate || last.date) : ""}  |  group ${state.main}${state.sub}${Object.keys(state.ov).length ? " (custom)" : ""}`);
+    $("count").append(sm);
+
+    renderChanges(); renderSubscribe(res, S);
+    { const pl = $("pdfLink"), ok = feedBase() && state.mode === "one" && !pending && state.dc && !Object.keys(state.ov).length;
+      pl.hidden = !ok; if (ok) pl.href = feedBase() + "print/rotation-" + state.main + state.sub + ".pdf"; }
+
+    // clashes (only possible with custom groups)
+    const clashes = C.findClashes(res.events); const ch = $("clash"); ch.textContent = "";
+    if (clashes.length) {
+      const n = el("div", "notice");
+      n.append(el("b", null, `${clashes.length} overlap${clashes.length > 1 ? "s" : ""} between your chosen groups. `),
+        document.createTextNode(clashes.slice(0, 3).map(([a, b]) => `${C.prettyDate(a.date)} ${a.start}: ${a.title} / ${b.title}`).join("; ") + (clashes.length > 3 ? " ..." : "")));
+      ch.append(n);
+    }
+
+    // notes
+    const nb = $("notes"); nb.textContent = "";
+    const aohDates = new Set(res.events.filter((e) => e.rotation === "AOH").map((e) => e.date));
+    const notes = DATA.notes.filter((n) => n.type === "date-mismatch" || aohDates.has(n.date));
+    notes.forEach((n) => {
+      const d = el("div", "notice");
+      const tag = n.type === "correction" ? "Typo corrected. " : n.type === "unconfirmed" ? "Unconfirmed. " : "Date mismatch. ";
+      d.append(el("b", null, tag), document.createTextNode(n.text)); nb.append(d);
+    });
+    $("notesCard").hidden = notes.length === 0;
+
+    renderGrid(res); renderSplit(res);
+
+    // weeks
+    const wk = $("weeks"); wk.textContent = "";
+    const rotsOf = (w) => RLIST.filter(([cls, name, key]) => w[key === "oralSurgery" ? "oral_surgery" : key].includes(S[key]));
+    if (state.dc && DATA.data_collection) {
+      // shown inside the week list as its own block after the week containing 22 Jan
+    }
+    let dcShown = false;
+    const dcBlock = () => {
+      const b = el("div", "week"); const h = el("div", "wh");
+      h.append(el("span", "n", "Research"), el("span", "d", `${fmtShort(DATA.data_collection.start)} to ${fmtShort(DATA.data_collection.end)}`), el("span", "tag rp", "All day"));
+      const d = el("div", "day"); d.append(el("div", "dt", "Mon-Fri")); const e = el("div", "ev rp"); e.append(el("div", "tm", "All day"), el("div", "ti", DATA.data_collection.title)); const w2 = el("div"); w2.append(e); d.append(w2);
+      b.append(h, d); return b;
+    };
+    DATA.weeks.forEach((w) => {
+      if (state.dc && !dcShown && w.dates[0] > DATA.data_collection.start) { wk.append(dcBlock()); dcShown = true; }
+      const b = el("div", "week"); const h = el("div", "wh");
+      h.append(el("span", "n", `Week ${w.week}`), el("span", "d", `${fmtShort(w.first_working_day)} to ${fmtShort(w.dates[4])}`));
+      rotsOf(w).forEach(([cls, name]) => h.append(el("span", "tag " + cls, name)));
+      b.append(h);
+      w.dates.forEach((d) => {
+        const row = el("div", "day"); row.append(el("div", "dt", C.prettyDate(d)));
+        const cell = el("div");
+        const evs = res.events.filter((e) => e.date === d && !e.allDay);
+        if (DATA.holidays.includes(d)) cell.append(el("div", "hol", "Public holiday, free"));
+        else if (!evs.length) cell.append(el("div", "none", "Nothing scheduled"));
+        evs.forEach((e) => {
+          const x = el("div", `ev ${e.rotation.toLowerCase()}${e.corrected ? " fix" : ""}`);
+          x.title = e.source;
+          x.append(el("div", "tm", `${e.start} - ${e.end}`), el("div", "ti", e.title)); cell.append(x);
+        });
+        row.append(cell); b.append(row);
+      });
+      wk.append(b);
+    });
+    if (state.dc && !dcShown) wk.append(dcBlock());
+    $("semester").textContent = `${DATA.meta.semester}. Times in Sri Lanka time.`;
+    const rules = $("rules"); rules.textContent = "";
+    ["COHC", "AOH", "OS", "ATC"].forEach((k) => {
+      const r = DATA.rotations[k];
+      rules.append(el("li", null, `${r.full_name}: ${r.am[0]}-${r.am[1]}${r.pm ? ", " + r.pm[0] + "-" + r.pm[1] : ", afternoons blank (research)"}`));
+    });
+    $("ver").textContent = `Revision ${DATA.meta.revision ? DATA.meta.revision.number : "-"}, data version ${DATA.meta.data_version} (from ${Object.keys(DATA.meta.sources).join(" and ")}). Hover an event to see its source.`;
+  }
+
+
+  function renderGrid(res) {
+    const host = $("grid"); host.textContent = "";
+    const rows = C.buildGrid(DATA, res.events, { dataCollection: state.dc });
+    const lg = el("div", "legend");
+    [["cohc", "COHC"], ["os", "Oral Surgery"], ["aoh", "AOH"], ["atc", "ATC"]].concat(state.dc ? [["rp", "Research"]] : [])
+      .forEach(([c, t]) => lg.append(el("span", "chip " + c, t)));
+    lg.append(el("span", "none", "Top of each day = morning, bottom = afternoon"));
+    host.append(lg);
+    const sc = el("div", "gridscroll"); const tb = el("table", "grid");
+    const th = el("thead"); const hr = el("tr");
+    ["Week", "Mon", "Tue", "Wed", "Thu", "Fri"].forEach((t) => { const h = el("th", null, t); h.scope = "col"; hr.append(h); });
+    th.append(hr); tb.append(th);
+    const body = el("tbody");
+    const wkHead = (title, sub) => { const h = el("th", "wk"); h.scope = "row"; h.append(el("b", null, title), el("span", null, sub)); return h; };
+    rows.forEach((r) => {
+      const tr = el("tr");
+      if (r.type === "gap") { const td = el("td", "gap", r.label); td.colSpan = 6; tr.append(td); }
+      else if (r.type === "research") {
+        tr.append(wkHead("Research", `${fmtShort(r.start)} to ${fmtShort(r.end)}`));
+        const td = el("td", "rsr"); td.colSpan = 5; td.append(el("span", "chip rp", r.label)); tr.append(td);
+      } else {
+        tr.append(wkHead(`Week ${r.week}`, `${fmtShort(r.start)} to ${fmtShort(r.end)}`));
+        r.days.forEach((d) => {
+          const td = el("td", "dcell" + (d.holiday ? " hol" : ""));
+          td.append(el("span", "dn", String(Number(d.date.slice(8)))));
+          if (d.holiday) td.append(el("span", "ht", "Holiday"));
+          else [d.am, d.pm].forEach((list) => {
+            const slot = el("div", "slot");
+            list.forEach((e) => { const c = el("span", `chip ${e.rotation.toLowerCase()}`, e.short || e.title); c.title = `${e.title}, ${e.start}-${e.end}`; slot.append(c); });
+            td.append(slot);
+          });
+          tr.append(td);
+        });
+      }
+      body.append(tr);
+    });
+    tb.append(body); sc.append(tb); host.append(sc);
+  }
+
+
+  function setLk(text, kind) { const m = $("lkMsg"); m.textContent = text; m.className = "lkmsg" + (kind ? " " + kind : ""); }
+  function initLookup() {
+    if (!DATA.students) return;
+    $("lookupCard").hidden = false;
+    $("lookupForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const r = C.lookupStudent(DATA.students, $("regInput").value);
+      $("regInput").value = "";            // never kept
+      if (r.status === "empty") return setLk("Enter your registration number, written like D/YY/NNN.");
+      if (r.status === "format") return setLk("That does not look like a registration number. Use the form D/YY/NNN (special admission: D/YY/SP/NNN).", "warn");
+      if (r.status === "notfound") return setLk("That number is not in the class list. Check it and try again, or choose your group below. Special-admission numbers include SP, written like D/YY/SP/NNN.", "warn");
+      state.main = r.group; state.ov = {}; pending = null;
+      if (r.subs.length === 1) {
+        state.sub = r.subs[0]; buildAdvanced(); render();
+        const f = C.buildEvents(DATA, sel(), { dataCollection: false }).events.find((e) => !e.allDay);
+        setLk(`Found: group ${r.group}, AOH sub-group ${r.group}${r.subs[0]}. Your first session is ${C.prettyDate(f.date)}, ${f.start}, ${f.title}. Check this against the notice board before you import the calendar.`, "ok");
+      } else {
+        pending = { group: r.group, subs: r.subs }; buildAdvanced(); render();
+        setLk(`Your main group is ${r.group}. The class list does not settle whether your AOH sub-group is ${r.subs.map((x) => r.group + x).join(" or ")}. Choose the one on the notice board below; the download unlocks once you do.`, "warn");
+      }
+    });
+  }
+
+
+  const rotMeta = (key) => C.ROTATIONS.find((r) => r.key === key);
+  function renderSplit(res) {
+    const host = $("splitRows"); host.textContent = "";
+    C.splitByRotation(res.events).forEach((r) => {
+      const row = el("div", "srow"); row.style.setProperty("--c", `var(--c-${r.key.toLowerCase()})`);
+      const nm = el("div", "nm", r.name); nm.append(el("small", null, `${r.events.length} event${r.events.length > 1 ? "s" : ""}`));
+      const b = el("button", "primary", "Download"); b.type = "button"; b.disabled = !!pending;
+      b.addEventListener("click", () => { saveFile(r); });
+      row.append(el("span", "dot"), nm, b);
+      if (canShareFiles) { const sb = el("button", "ghost", "Share"); sb.type = "button"; sb.disabled = !!pending; sb.addEventListener("click", () => shareICS(icsFor(r), `rotation-${state.main}${state.sub}-${r.name.replace(/\s+/g, "-")}.ics`)); row.append(sb); }
+      host.append(row);
+    });
+    $("dlAll").disabled = !!pending;
+  }
+  function icsFor(r) {
+    return C.buildICS(DATA, r.events, { reminderMinutes: Number(state.rem), calName: `Rotation ${state.main}${state.sub} - ${r.name}`, calColor: { hex: r.hex, name: r.css } });
+  }
+  function saveFile(r) {
+    const name = `rotation-${state.main}${state.sub}-${r.name.replace(/\s+/g, "-")}.ics`;
+    try { triggerDownload(icsFor(r), name); $("status").textContent = `Downloading ${name}. Import it as a new calendar so it keeps its own colour and on/off switch.`; }
+    catch (e) { $("status").textContent = "Download is blocked here. Open this page in a regular browser tab."; }
+  }
+  // ------------------------------------------------------------------ timetable version and what changed
+  const fmtFull = (iso) => `${fmtShort(iso)} ${iso.slice(0, 4)}`;
+  let updatedSinceVisit = false;
+  function renderRevision() {
+    const rv = DATA.meta.revision, host = $("revBody"); host.textContent = "";
+    if (!rv) { $("revCard").hidden = true; return; }
+    let seen = null; try { seen = Number(localStorage.getItem("rotation-cal-seenrev")) || null; localStorage.setItem("rotation-cal-seenrev", String(rv.number)); } catch (e) {}
+    updatedSinceVisit = seen !== null && seen < rv.number;
+    const head = el("div", "revhead"); head.append(el("b", null, `Revision ${rv.number}`), document.createTextNode(`, issued ${fmtFull(rv.issued)}: ${rv.title}`));
+    host.append(head, el("p", "none", rv.summary));
+    if (rv.number > 1) {
+      const n = el("div", "notice"); n.style.marginTop = "8px";
+      n.append(el("b", null, updatedSinceVisit ? "The timetable was revised since your last visit. " : "This timetable has been revised. "),
+        document.createTextNode("A calendar you downloaded earlier may be out of date: delete it in your calendar app and add it again, or subscribe below, which updates by itself."));
+      host.append(n);
+    }
+    const hist = DATA.meta.history || [], list = $("revList"); list.textContent = "";
+    hist.slice().reverse().forEach((h) => {
+      const li = el("li"); li.append(el("b", null, `Revision ${h.number}`), document.createTextNode(` (${fmtFull(h.issued)}) ${h.title}. ${h.summary}`));
+      (DATA.notes || []).filter((x) => x.type === "revision" && x.rev === h.number).forEach((x) => li.append(el("div", "none", x.text)));
+      list.append(li);
+    });
+    $("revHistSum").textContent = `Revision history (${hist.length})`; $("revHist").hidden = hist.length < 2;
+  }
+  function renderChanges() {
+    const host = $("revChanges"); host.textContent = "";
+    const ch = DATA.changes, rv = DATA.meta.revision;
+    if (!ch || !rv || rv.number < 2 || ch.to !== rv.number) return;
+    if (Object.keys(state.ov).length) { host.append(el("p", "revnote none", "You chose custom groups, so changes are not listed here. Compare your calendar with the revision history below.")); return; }
+    const g = ch.groups[state.main + state.sub];
+    if (!g) { host.append(el("p", "revnote", `Nothing changes for group ${state.main}${state.sub} compared with revision ${ch.from}.`)); return; }
+    host.append(el("p", "revnote", `Changes for group ${state.main}${state.sub} compared with revision ${ch.from}:`));
+    const ul = el("ul", "chg"); const MAXN = 14; let shown = 0, more = 0;
+    [["removed", g.removed, "rm"], ["added", g.added, ""]].forEach(([word, arr, cls]) => arr.forEach((t) => {
+      if (shown < MAXN) { const li = el("li"); li.append(el("b", null, word + ": "), el("span", cls, t)); ul.append(li); shown++; } else more++;
+    }));
+    if (more) ul.append(el("li", null, `...and ${more} more.`));
+    host.append(ul);
+  }
+
+  // ------------------------------------------------------------------ subscription links (static calendars hosted beside this page)
+  function feedBase() {
+    const cfg = DATA.meta.site_url;
+    if (cfg) return cfg.replace(/\/+$/, "") + "/";
+    if (/^https?:$/.test(location.protocol)) return location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+    return null;
+  }
+  const feedUrl = (slug) => feedBase() + "feeds/" + slug + ".ics";
+  const webcalOf = (u) => u.replace(/^https?:\/\//, "webcal://");
+  async function copyText(t, ok) {
+    try { await navigator.clipboard.writeText(t); $("status").textContent = ok; } catch (e) { $("status").textContent = "Copy was refused here. Long-press the link and choose Copy."; }
+  }
+  function subRow(name, slug, cssVar) {
+    const u = feedUrl(slug), w = webcalOf(u);
+    const row = el("div", "srow"); if (cssVar) row.style.setProperty("--c", cssVar);
+    const nm = el("div", "nm", name); nm.append(el("small", null, slug + ".ics"));
+    const links = el("div", "sublinks");
+    const mk = (txt, href, cls) => { const a = el("a", "lbtn" + (cls ? " " + cls : ""), txt); a.href = href; a.rel = "noopener"; a.target = "_blank"; return a; };
+    links.append(mk("Apple / phone", w, "main"), mk("Google", "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(w)),
+      mk("Outlook", "https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(u) + "&name=" + encodeURIComponent(name)));
+    const cb = el("button", "lbtn", "Copy link"); cb.type = "button"; cb.addEventListener("click", () => copyText(u, "Link copied. In your calendar app choose Add calendar, From URL, and paste it."));
+    links.append(cb);
+    row.append(cssVar ? el("span", "dot") : el("span"), nm, links);
+    return row;
+  }
+  function renderSubscribe(res, S) {
+    const host = $("subRows"), intro = $("subIntro"); host.textContent = "";
+    if (!feedBase()) { intro.textContent = "Subscription links appear when this page is opened from its web address. Use Download or Share above."; return; }
+    if (pending) { intro.textContent = "Choose your sub-group above first."; return; }
+    const custom = Object.keys(state.ov).length > 0;
+    intro.textContent = "Your calendar app fetches the timetable from the department's page and keeps it current: if the timetable is revised, your calendar changes by itself (Google can take up to a day). " +
+      "These calendars carry no reminders; set a default alert in your calendar app." + (custom || !state.dc || state.mode === "split" ? " One calendar per rotation, so each can have its own colour." : "");
+    if (state.mode === "one" && !custom && state.dc) {
+      host.append(subRow(`Rotation ${state.main}${state.sub} (all rotations)`, C.feedSlug("ALL", state.main, state.sub)));
+    } else {
+      const slug = { COHC: () => C.feedSlug("COHC", S.cohc), OS: () => C.feedSlug("OS", S.oralSurgery), AOH: () => C.feedSlug("AOH", S.aoh, S.aohSub),
+                     ATC: () => C.feedSlug("ATC", S.atc), RP: () => "research" };
+      C.splitByRotation(res.events).forEach((r) => host.append(subRow(r.name, slug[r.key](), `var(--c-${r.key.toLowerCase()})`)));
+    }
+  }
+
+  // ------------------------------------------------------------------ share the .ics file through the phone's share sheet (no server)
+  const canShareFiles = (() => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(["x"], "t.ics", { type: "text/calendar" })] })); } catch (e) { return false; } })();
+  async function shareICS(text, name) {
+    try { await navigator.share({ files: [new File([text], name, { type: "text/calendar" })], title: name }); $("status").textContent = "Shared. In the share sheet choose Calendar, Mail or Files."; }
+    catch (e) { if (!(e && e.name === "AbortError")) $("status").textContent = "Sharing is not available in this browser. Use Download instead."; }
+  }
+  function triggerDownload(text, name) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
+    const a = el("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function currentICS() {
+    const res = C.buildEvents(DATA, sel(), { dataCollection: state.dc });
+    return { res, text: C.buildICS(DATA, res.events, { reminderMinutes: Number(state.rem), calName: `Rotation ${state.main}${state.sub}` }) };
+  }
+  $("optDC").addEventListener("change", (e) => { state.dc = e.target.checked; render(); });
+  $("optRem").addEventListener("change", (e) => { state.rem = e.target.value; render(); });
+  $("dl").addEventListener("click", () => {
+    const { text } = currentICS();
+    const name = `rotation-${state.main}${state.sub}.ics`;
+    try {
+      triggerDownload(text, name);
+      $("status").textContent = `Downloading ${name}. Open it to add the events to your calendar. If nothing happens, open this page in a regular browser tab, or use Copy.`;
+    } catch (e) { $("status").textContent = "Download is blocked here. Use Copy calendar text."; }
+  });
+  $("cp").addEventListener("click", async () => {
+    const { text } = currentICS();
+    try { await navigator.clipboard.writeText(text); $("status").textContent = "Copied. Paste into a text file and save it as rotation.ics."; }
+    catch (e) { $("status").textContent = "Copy was refused by this browser. Use Download instead."; }
+  });
+  $("sh").hidden = !canShareFiles;
+  $("sh").addEventListener("click", () => shareICS(currentICS().text, `rotation-${state.main}${state.sub}.ics`));
+  $("dlAll").addEventListener("click", () => {
+    const parts = C.splitByRotation(C.buildEvents(DATA, sel(), { dataCollection: state.dc }).events);
+    parts.forEach((r, i) => setTimeout(() => saveFile(r), i * 500));
+    $("status").textContent = `Downloading ${parts.length} calendar files. If your browser asks, allow multiple downloads.`;
+  });
+  initLookup(); buildAdvanced(); renderRevision(); render();
+  if (Object.keys(state.ov).length) $("advanced").open = true;
+})();
+</script>
+</body>
+</html>

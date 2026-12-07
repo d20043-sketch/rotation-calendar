@@ -1,0 +1,592 @@
+{
+ "revision": 1,
+ "issued": "2026-11-30",
+ "title": "Original timetable",
+ "semester": "9th Semester 2026/27 (2020/2021 batch)",
+ "feeds": [
+  {
+   "slug": "all-A1",
+   "name": "Rotation A1",
+   "rotation": "ALL",
+   "group": "A1",
+   "events": 116,
+   "sha256": "2e419113b46a099f"
+  },
+  {
+   "slug": "cohc-A",
+   "name": "COHC - A",
+   "rotation": "COHC",
+   "group": "A",
+   "events": 52,
+   "sha256": "06c26e8970e1091b"
+  },
+  {
+   "slug": "oral-surgery-A",
+   "name": "Oral Surgery - A",
+   "rotation": "OS",
+   "group": "A",
+   "events": 16,
+   "sha256": "eaca4900accd9910"
+  },
+  {
+   "slug": "aoh-A1",
+   "name": "AOH - A1",
+   "rotation": "AOH",
+   "group": "A1",
+   "events": 34,
+   "sha256": "6d316b80e0971821"
+  },
+  {
+   "slug": "atc-A",
+   "name": "ATC - A",
+   "rotation": "ATC",
+   "group": "A",
+   "events": 13,
+   "sha256": "3868077c1f30e12f"
+  },
+  {
+   "slug": "research",
+   "name": "Research - Data collection",
+   "rotation": "RP",
+   "group": "",
+   "events": 1,
+   "sha256": "10484d0b102f4bd8"
+  },
+  {
+   "slug": "all-A2",
+   "name": "Rotation A2",
+   "rotation": "ALL",
+   "group": "A2",
+   "events": 116,
+   "sha256": "4209f656e98f31f4"
+  },
+  {
+   "slug": "aoh-A2",
+   "name": "AOH - A2",
+   "rotation": "AOH",
+   "group": "A2",
+   "events": 34,
+   "sha256": "5b34ef7a39a97b8a"
+  },
+  {
+   "slug": "all-A3",
+   "name": "Rotation A3",
+   "rotation": "ALL",
+   "group": "A3",
+   "events": 116,
+   "sha256": "054c134bfc468457"
+  },
+  {
+   "slug": "aoh-A3",
+   "name": "AOH - A3",
+   "rotation": "AOH",
+   "group": "A3",
+   "events": 34,
+   "sha256": "43d388e5ff3ae299"
+  },
+  {
+   "slug": "all-B1",
+   "name": "Rotation B1",
+   "rotation": "ALL",
+   "group": "B1",
+   "events": 117,
+   "sha256": "73ddda5bffbee529"
+  },
+  {
+   "slug": "cohc-B",
+   "name": "COHC - B",
+   "rotation": "COHC",
+   "group": "B",
+   "events": 54,
+   "sha256": "1554027f99db8b08"
+  },
+  {
+   "slug": "oral-surgery-B",
+   "name": "Oral Surgery - B",
+   "rotation": "OS",
+   "group": "B",
+   "events": 16,
+   "sha256": "0d3216f7f398b2b2"
+  },
+  {
+   "slug": "aoh-B1",
+   "name": "AOH - B1",
+   "rotation": "AOH",
+   "group": "B1",
+   "events": 34,
+   "sha256": "cb15e5778ad2a332"
+  },
+  {
+   "slug": "atc-B",
+   "name": "ATC - B",
+   "rotation": "ATC",
+   "group": "B",
+   "events": 12,
+   "sha256": "39e2294088d224cc"
+  },
+  {
+   "slug": "all-B2",
+   "name": "Rotation B2",
+   "rotation": "ALL",
+   "group": "B2",
+   "events": 117,
+   "sha256": "b31d00ce857dd1b3"
+  },
+  {
+   "slug": "aoh-B2",
+   "name": "AOH - B2",
+   "rotation": "AOH",
+   "group": "B2",
+   "events": 34,
+   "sha256": "51ba9c8f042d5d26"
+  },
+  {
+   "slug": "all-B3",
+   "name": "Rotation B3",
+   "rotation": "ALL",
+   "group": "B3",
+   "events": 117,
+   "sha256": "bc7e3bca4d836e77"
+  },
+  {
+   "slug": "aoh-B3",
+   "name": "AOH - B3",
+   "rotation": "AOH",
+   "group": "B3",
+   "events": 34,
+   "sha256": "1042d43ac9aecbab"
+  },
+  {
+   "slug": "all-C1",
+   "name": "Rotation C1",
+   "rotation": "ALL",
+   "group": "C1",
+   "events": 114,
+   "sha256": "d09c6de3acbf9ba4"
+  },
+  {
+   "slug": "cohc-C",
+   "name": "COHC - C",
+   "rotation": "COHC",
+   "group": "C",
+   "events": 48,
+   "sha256": "51d76512718de090"
+  },
+  {
+   "slug": "oral-surgery-C",
+   "name": "Oral Surgery - C",
+   "rotation": "OS",
+   "group": "C",
+   "events": 18,
+   "sha256": "0694f980e100e31f"
+  },
+  {
+   "slug": "aoh-C1",
+   "name": "AOH - C1",
+   "rotation": "AOH",
+   "group": "C1",
+   "events": 32,
+   "sha256": "89a43aa2ec5d1152"
+  },
+  {
+   "slug": "atc-C",
+   "name": "ATC - C",
+   "rotation": "ATC",
+   "group": "C",
+   "events": 15,
+   "sha256": "ad08245b5bc19411"
+  },
+  {
+   "slug": "all-C2",
+   "name": "Rotation C2",
+   "rotation": "ALL",
+   "group": "C2",
+   "events": 114,
+   "sha256": "d5f6e17936b726c9"
+  },
+  {
+   "slug": "aoh-C2",
+   "name": "AOH - C2",
+   "rotation": "AOH",
+   "group": "C2",
+   "events": 32,
+   "sha256": "62ba469d50abfd6b"
+  },
+  {
+   "slug": "all-C3",
+   "name": "Rotation C3",
+   "rotation": "ALL",
+   "group": "C3",
+   "events": 114,
+   "sha256": "17159531d51c977f"
+  },
+  {
+   "slug": "aoh-C3",
+   "name": "AOH - C3",
+   "rotation": "AOH",
+   "group": "C3",
+   "events": 32,
+   "sha256": "ebc84a1449914d51"
+  },
+  {
+   "slug": "all-D1",
+   "name": "Rotation D1",
+   "rotation": "ALL",
+   "group": "D1",
+   "events": 114,
+   "sha256": "892158e8d89ea4e1"
+  },
+  {
+   "slug": "cohc-D",
+   "name": "COHC - D",
+   "rotation": "COHC",
+   "group": "D",
+   "events": 46,
+   "sha256": "6a817b4c1bccd9e8"
+  },
+  {
+   "slug": "oral-surgery-D",
+   "name": "Oral Surgery - D",
+   "rotation": "OS",
+   "group": "D",
+   "events": 18,
+   "sha256": "6029345087a01c10"
+  },
+  {
+   "slug": "aoh-D1",
+   "name": "AOH - D1",
+   "rotation": "AOH",
+   "group": "D1",
+   "events": 34,
+   "sha256": "fa39694eb75ed646"
+  },
+  {
+   "slug": "atc-D",
+   "name": "ATC - D",
+   "rotation": "ATC",
+   "group": "D",
+   "events": 15,
+   "sha256": "ef3a86945ae88c5f"
+  },
+  {
+   "slug": "all-D2",
+   "name": "Rotation D2",
+   "rotation": "ALL",
+   "group": "D2",
+   "events": 114,
+   "sha256": "b5710814f152246a"
+  },
+  {
+   "slug": "aoh-D2",
+   "name": "AOH - D2",
+   "rotation": "AOH",
+   "group": "D2",
+   "events": 34,
+   "sha256": "4a61cfbf51cadc66"
+  },
+  {
+   "slug": "all-D3",
+   "name": "Rotation D3",
+   "rotation": "ALL",
+   "group": "D3",
+   "events": 114,
+   "sha256": "32438b6fc38491a2"
+  },
+  {
+   "slug": "aoh-D3",
+   "name": "AOH - D3",
+   "rotation": "AOH",
+   "group": "D3",
+   "events": 34,
+   "sha256": "6b8a05132e551d96"
+  },
+  {
+   "slug": "all-E1",
+   "name": "Rotation E1",
+   "rotation": "ALL",
+   "group": "E1",
+   "events": 115,
+   "sha256": "4a4e596977c97754"
+  },
+  {
+   "slug": "cohc-E",
+   "name": "COHC - E",
+   "rotation": "COHC",
+   "group": "E",
+   "events": 46,
+   "sha256": "b797442ac48deeb7"
+  },
+  {
+   "slug": "oral-surgery-E",
+   "name": "Oral Surgery - E",
+   "rotation": "OS",
+   "group": "E",
+   "events": 18,
+   "sha256": "b6d08966b27c1a4f"
+  },
+  {
+   "slug": "aoh-E1",
+   "name": "AOH - E1",
+   "rotation": "AOH",
+   "group": "E1",
+   "events": 36,
+   "sha256": "1dd3ca25ce89c52a"
+  },
+  {
+   "slug": "atc-E",
+   "name": "ATC - E",
+   "rotation": "ATC",
+   "group": "E",
+   "events": 14,
+   "sha256": "972a968127107d6a"
+  },
+  {
+   "slug": "all-E2",
+   "name": "Rotation E2",
+   "rotation": "ALL",
+   "group": "E2",
+   "events": 115,
+   "sha256": "7f73c554152b7ee2"
+  },
+  {
+   "slug": "aoh-E2",
+   "name": "AOH - E2",
+   "rotation": "AOH",
+   "group": "E2",
+   "events": 36,
+   "sha256": "651c3e1d94e24d47"
+  },
+  {
+   "slug": "all-E3",
+   "name": "Rotation E3",
+   "rotation": "ALL",
+   "group": "E3",
+   "events": 115,
+   "sha256": "6b8fbfe8ad1972dc"
+  },
+  {
+   "slug": "aoh-E3",
+   "name": "AOH - E3",
+   "rotation": "AOH",
+   "group": "E3",
+   "events": 36,
+   "sha256": "c5eeb4bf9811008b"
+  },
+  {
+   "slug": "all-F1",
+   "name": "Rotation F1",
+   "rotation": "ALL",
+   "group": "F1",
+   "events": 114,
+   "sha256": "39488b4e296bd83f"
+  },
+  {
+   "slug": "cohc-F",
+   "name": "COHC - F",
+   "rotation": "COHC",
+   "group": "F",
+   "events": 50,
+   "sha256": "dbf1d2b6646b8392"
+  },
+  {
+   "slug": "oral-surgery-F",
+   "name": "Oral Surgery - F",
+   "rotation": "OS",
+   "group": "F",
+   "events": 12,
+   "sha256": "7182c54451debd5f"
+  },
+  {
+   "slug": "aoh-F1",
+   "name": "AOH - F1",
+   "rotation": "AOH",
+   "group": "F1",
+   "events": 36,
+   "sha256": "8766fc38c9cca2b9"
+  },
+  {
+   "slug": "atc-F",
+   "name": "ATC - F",
+   "rotation": "ATC",
+   "group": "F",
+   "events": 15,
+   "sha256": "fd1aa2dc9f0edf22"
+  },
+  {
+   "slug": "all-F2",
+   "name": "Rotation F2",
+   "rotation": "ALL",
+   "group": "F2",
+   "events": 114,
+   "sha256": "e63484300cda2ded"
+  },
+  {
+   "slug": "aoh-F2",
+   "name": "AOH - F2",
+   "rotation": "AOH",
+   "group": "F2",
+   "events": 36,
+   "sha256": "961d11bd0a9046d6"
+  },
+  {
+   "slug": "all-F3",
+   "name": "Rotation F3",
+   "rotation": "ALL",
+   "group": "F3",
+   "events": 114,
+   "sha256": "ad819fc77cf16060"
+  },
+  {
+   "slug": "aoh-F3",
+   "name": "AOH - F3",
+   "rotation": "AOH",
+   "group": "F3",
+   "events": 36,
+   "sha256": "e3555cf1bd664225"
+  },
+  {
+   "slug": "all-G1",
+   "name": "Rotation G1",
+   "rotation": "ALL",
+   "group": "G1",
+   "events": 113,
+   "sha256": "cdfeaf6e50f10960"
+  },
+  {
+   "slug": "cohc-G",
+   "name": "COHC - G",
+   "rotation": "COHC",
+   "group": "G",
+   "events": 50,
+   "sha256": "8c128d46d0ae2bc0"
+  },
+  {
+   "slug": "oral-surgery-G",
+   "name": "Oral Surgery - G",
+   "rotation": "OS",
+   "group": "G",
+   "events": 16,
+   "sha256": "be57c24fb59dced6"
+  },
+  {
+   "slug": "aoh-G1",
+   "name": "AOH - G1",
+   "rotation": "AOH",
+   "group": "G1",
+   "events": 30,
+   "sha256": "e53ba67f9a1bfdd3"
+  },
+  {
+   "slug": "atc-G",
+   "name": "ATC - G",
+   "rotation": "ATC",
+   "group": "G",
+   "events": 16,
+   "sha256": "495818bceefe93ed"
+  },
+  {
+   "slug": "all-G2",
+   "name": "Rotation G2",
+   "rotation": "ALL",
+   "group": "G2",
+   "events": 113,
+   "sha256": "7321ab6a6cd49302"
+  },
+  {
+   "slug": "aoh-G2",
+   "name": "AOH - G2",
+   "rotation": "AOH",
+   "group": "G2",
+   "events": 30,
+   "sha256": "fbde61a5198fa18f"
+  },
+  {
+   "slug": "all-G3",
+   "name": "Rotation G3",
+   "rotation": "ALL",
+   "group": "G3",
+   "events": 113,
+   "sha256": "a59f9b4ed72f6043"
+  },
+  {
+   "slug": "aoh-G3",
+   "name": "AOH - G3",
+   "rotation": "AOH",
+   "group": "G3",
+   "events": 30,
+   "sha256": "7042af7126790fbb"
+  },
+  {
+   "slug": "all-H1",
+   "name": "Rotation H1",
+   "rotation": "ALL",
+   "group": "H1",
+   "events": 113,
+   "sha256": "f1a7923498016ff0"
+  },
+  {
+   "slug": "cohc-H",
+   "name": "COHC - H",
+   "rotation": "COHC",
+   "group": "H",
+   "events": 50,
+   "sha256": "2033f7ce05ae9947"
+  },
+  {
+   "slug": "oral-surgery-H",
+   "name": "Oral Surgery - H",
+   "rotation": "OS",
+   "group": "H",
+   "events": 18,
+   "sha256": "8b59a0aac587be23"
+  },
+  {
+   "slug": "aoh-H1",
+   "name": "AOH - H1",
+   "rotation": "AOH",
+   "group": "H1",
+   "events": 28,
+   "sha256": "6f7c1f34adc3a1cd"
+  },
+  {
+   "slug": "atc-H",
+   "name": "ATC - H",
+   "rotation": "ATC",
+   "group": "H",
+   "events": 16,
+   "sha256": "578dbae7d946cbd1"
+  },
+  {
+   "slug": "all-H2",
+   "name": "Rotation H2",
+   "rotation": "ALL",
+   "group": "H2",
+   "events": 113,
+   "sha256": "fcac7022cb8a83c1"
+  },
+  {
+   "slug": "aoh-H2",
+   "name": "AOH - H2",
+   "rotation": "AOH",
+   "group": "H2",
+   "events": 28,
+   "sha256": "fddd9ce2bb7e7abb"
+  },
+  {
+   "slug": "all-H3",
+   "name": "Rotation H3",
+   "rotation": "ALL",
+   "group": "H3",
+   "events": 113,
+   "sha256": "cc2d942c095aa853"
+  },
+  {
+   "slug": "aoh-H3",
+   "name": "AOH - H3",
+   "rotation": "AOH",
+   "group": "H3",
+   "events": 28,
+   "sha256": "9989fd89dc16b20b"
+  }
+ ]
+}
