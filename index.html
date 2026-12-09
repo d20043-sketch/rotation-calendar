@@ -35,6 +35,11 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body);
   padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.toprow { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
+.toprow > .card { padding: 14px 16px; }
+#revCard { font-size: .88rem; } #revCard .label { margin-bottom: 6px; }
+#revCard .revhead { font-size: .98rem; line-height: 1.3; } #revCard p { margin: 4px 0 0; }
+#revCard .notice { font-size: .82rem; padding: 8px 10px; }
 .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
 h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.01em; }
@@ -148,13 +153,7 @@ details.hist ol { margin: 8px 0 0; padding-left: 20px; font-size: .9rem; } detai
     <p class="sub" id="semester"></p>
   </header>
 
-  <section class="card" id="revCard" aria-labelledby="revh">
-    <span class="label" id="revh">Timetable version</span>
-    <div id="revBody"></div>
-    <div id="revChanges"></div>
-    <details class="hist" id="revHist"><summary id="revHistSum">Revision history</summary><ol id="revList"></ol></details>
-  </section>
-
+  <div class="toprow">
   <section class="card" id="lookupCard" hidden aria-labelledby="lkh">
     <span class="label" id="lkh">Find your group by registration number</span>
     <form id="lookupForm" class="lookup" autocomplete="off">
@@ -163,6 +162,14 @@ details.hist ol { margin: 8px 0 0; padding-left: 20px; font-size: .9rem; } detai
     </form>
     <p class="lkmsg" id="lkMsg" aria-live="polite">Special-admission numbers include SP, written like D/YY/SP/NNN. Nothing you type is stored or sent anywhere. The page holds no names.</p>
   </section>
+
+  <section class="card" id="revCard" aria-labelledby="revh">
+    <span class="label" id="revh">Timetable version</span>
+    <div id="revBody"></div>
+    <div id="revChanges"></div>
+    <details class="hist" id="revHist"><summary id="revHistSum">Revision history</summary><ol id="revList"></ol></details>
+  </section>
+  </div>
 
   <section class="card" aria-labelledby="pick">
     <div class="row">
