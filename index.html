@@ -61,9 +61,12 @@ select { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--
 button { font: inherit; font-weight: 600; border-radius: 8px; padding: 11px 18px; cursor: pointer; border: 1px solid var(--accent); }
 button.primary { background: var(--accent); color: var(--accent-fg); }
 button.ghost { background: transparent; color: var(--accent); }
+a.ghost { display: inline-flex; align-items: center; font: inherit; font-weight: 600; border-radius: 8px; padding: 11px 18px; border: 1px solid var(--accent); color: var(--accent); background: transparent; text-decoration: none; }
+a.ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; }
-.status { font-size: .85rem; color: var(--muted); min-height: 1.3em; width: 100%; }
+.status { font-size: .85rem; color: var(--muted); width: 100%; }
+.status:empty, #clash:empty { display: none; }
 .notice { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 12px; font-size: .9rem; }
 .notice + .notice { margin-top: 8px; }
 .notice b { font-weight: 600; }
@@ -125,7 +128,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .srow .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--c); flex: none; }
 .srow .nm { flex: 1 1 160px; min-width: 0; font-weight: 600; }
 .srow .nm small { display: block; font-weight: 400; color: var(--muted); }
-.srow button { padding: 7px 14px; }
+.srow button, .srow a.ghost { padding: 7px 14px; }
+button.ghost:hover, a.ghost:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+button.ghost:disabled { opacity: .45; cursor: not-allowed; }
 .revhead { font-family: var(--font-display); font-size: 1.05rem; }
 .revhead b { font-weight: 700; }
 .revnote { margin: 8px 0 0; font-size: .92rem; }
@@ -134,9 +139,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 details.hist { margin-top: 10px; } details.hist summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
 details.hist ol { margin: 8px 0 0; padding-left: 20px; font-size: .9rem; } details.hist li { margin: 6px 0; }
 .sublinks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-a.lbtn, button.lbtn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: .9rem; text-decoration: none; cursor: pointer; }
-a.lbtn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
-a.lbtn:focus-visible, button.lbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -157,7 +159,7 @@ a.lbtn:focus-visible, button.lbtn:focus-visible { outline: 2px solid var(--accen
     <span class="label" id="lkh">Find your group by registration number</span>
     <form id="lookupForm" class="lookup" autocomplete="off">
       <input id="regInput" type="text" inputmode="text" placeholder="D/YY/NNN" aria-describedby="lkMsg" autocapitalize="characters" spellcheck="false">
-      <button class="primary" type="submit">Find my group</button>
+      <button class="ghost" type="submit">Find my group</button>
     </form>
     <p class="lkmsg" id="lkMsg" aria-live="polite">Special-admission numbers include SP, written like D/YY/SP/NNN. Nothing you type is stored or sent anywhere. The page holds no names.</p>
   </section>
@@ -187,19 +189,40 @@ a.lbtn:focus-visible, button.lbtn:focus-visible { outline: 2px solid var(--accen
         </select>
       </label>
     </div>
+    <div class="modebar" style="margin-top:14px">
+      <span class="label" id="modeLbl" style="margin:0">Calendar layout</span>
+      <div class="chips" id="modeChips" role="radiogroup" aria-labelledby="modeLbl"></div>
+    </div>
+    <p class="none" id="pickHint" style="margin:14px 0 0">Choose your main group and your AOH sub-group above. Your calendar options appear once you have.</p>
   </section>
 
-  <section class="card action" aria-live="polite">
+  <section class="card" id="subCard" aria-labelledby="subh" hidden>
+    <span class="label" id="subh">Subscribe (recommended): it updates itself if the timetable changes</span>
+    <p class="none" id="subIntro" style="margin:0 0 8px"></p>
+    <div id="subRows"></div>
+    <div class="status" id="subStatus" aria-live="polite"></div>
+    <details class="hist" id="androidHelp">
+      <summary>Samsung or other Android phone?</summary>
+      <p class="none" style="margin:8px 0 0">Samsung Calendar cannot subscribe to a web calendar by itself. It shows the calendars of your Google account, so the route is through Google:</p>
+      <ol>
+        <li>Tap <b>Google Calendar</b> above, sign in with the Google account that is on your phone, and confirm adding the calendar.</li>
+        <li>On the phone, make sure calendar sync is on for that account (Settings, Accounts, your Google account, Sync account, Calendar). Menu names vary by One UI version.</li>
+        <li>Open Samsung Calendar, open its menu and tick the rotation calendar. It is listed under your Google account.</li>
+        <li>If it is not listed, open <b>calendar.google.com/calendar/syncselect</b> in the phone's browser, tick the rotation calendar and save.</li>
+      </ol>
+      <p class="none" style="margin:8px 0 0">The Google Calendar app on Android works directly: tap Google Calendar above.</p>
+    </details>
+  </section>
+
+  <section class="card action" id="actionCard" aria-live="polite" aria-labelledby="dlh" hidden>
+    <span class="label" id="dlh" style="width:100%;margin:0">Or download a file (it does not update if the timetable changes)</span>
     <div class="count" id="count"></div>
+    <p class="none" id="icsNote" style="margin:0;width:100%;font-size:.85rem">Samsung Calendar often cannot open .ics files. If yours does not, use Subscribe above with Google Calendar, which also updates by itself.</p>
     <div class="btns" id="oneBtns">
-      <button class="primary" id="dl" type="button">Download .ics</button>
+      <button class="ghost" id="dl" type="button">Download .ics</button>
       <button class="ghost" id="cp" type="button">Copy calendar text</button>
       <button class="ghost" id="sh" type="button" hidden>Share / send to my phone</button>
-      <a class="lbtn" id="pdfLink" href="#" target="_blank" rel="noopener" hidden>Printable PDF (A4)</a>
-    </div>
-    <div class="modebar">
-      <span class="label" id="modeLbl" style="margin:0">Download as</span>
-      <div class="chips" id="modeChips" role="radiogroup" aria-labelledby="modeLbl"></div>
+      <a class="ghost" id="pdfLink" href="#" target="_blank" rel="noopener" hidden>Printable PDF (A4)</a>
     </div>
     <div id="split" class="split" hidden>
       <p class="none" style="margin:0 0 8px">Each rotation becomes its own calendar, so you can give it a colour and switch it on or off in your calendar app.</p>
@@ -210,18 +233,12 @@ a.lbtn:focus-visible, button.lbtn:focus-visible { outline: 2px solid var(--accen
     <div id="clash" style="width:100%"></div>
   </section>
 
-  <section class="card" id="subCard" aria-labelledby="subh">
-    <span class="label" id="subh">Subscribe instead (updates itself when the timetable is revised)</span>
-    <p class="none" id="subIntro" style="margin:0 0 8px"></p>
-    <div id="subRows"></div>
-  </section>
-
   <section class="card" id="notesCard" hidden>
     <h2 style="margin-bottom:10px">Check these against the notice board</h2>
     <div id="notes"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="gridCard" hidden>
     <div class="viewhead">
       <h2>What the calendar will contain</h2>
       <div class="chips" id="viewChips" role="radiogroup" aria-label="View"></div>
@@ -613,10 +630,10 @@ const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timez
   const $ = (id) => document.getElementById(id);
   const LET = "ABCDEFGH".split("");
   const RLIST = [["cohc", "COHC", "cohc"], ["os", "Oral Surgery", "oralSurgery"], ["aoh", "AOH", "aoh"], ["atc", "ATC", "atc"]];
-  let state = { main: "A", sub: "1", ov: {}, dc: true, rem: "0", view: "grid", mode: "one" };
-  try { const s = JSON.parse(localStorage.getItem("rotation-cal-v1") || "null"); if (s && LET.includes(s.main)) state = Object.assign(state, s); } catch (e) {}
+  let state = { main: "", sub: "", ov: {}, dc: true, rem: "0", view: "grid", mode: "one" };
+  try { const s = JSON.parse(localStorage.getItem("rotation-cal-v2") || "null"); if (s && LET.includes(s.main)) { state = Object.assign(state, s); if (!["1", "2", "3"].includes(state.sub)) state.sub = ""; } } catch (e) {}
   let pending = null; // sub-group the class list could not settle: { group, subs }
-  const save = () => { try { localStorage.setItem("rotation-cal-v1", JSON.stringify(state)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem("rotation-cal-v2", JSON.stringify(state)); } catch (e) {} };
   const sel = () => ({ cohc: state.ov.cohc || state.main, oralSurgery: state.ov.oralSurgery || state.main,
                        aoh: state.ov.aoh || state.main, aohSub: state.sub, atc: state.ov.atc || state.main });
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -638,7 +655,7 @@ const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timez
     RLIST.forEach(([cls, name, key]) => {
       const box = el("div"); const lab = el("span", "label", name + " group");
       const s = el("select"); s.id = "ov-" + key;
-      const o0 = el("option", null, `Main group (${state.main})`); o0.value = ""; s.append(o0);
+      const o0 = el("option", null, state.main ? `Main group (${state.main})` : "Main group"); o0.value = ""; s.append(o0);
       LET.forEach((x) => { const o = el("option", null, x); o.value = x; s.append(o); });
       s.value = state.ov[key] || "";
       s.addEventListener("change", () => { if (s.value) state.ov[key] = s.value; else delete state.ov[key]; render(); });
@@ -655,10 +672,16 @@ const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timez
     $("dl").disabled = !!pending; $("cp").disabled = !!pending; $("sh").disabled = !!pending;
     chips($("modeChips"), "mode", ["one", "split"], state.mode, (v) => { state.mode = v; render(); }, (v) => v === "one" ? "One calendar" : "A calendar per rotation");
     $("oneBtns").hidden = state.mode !== "one"; $("split").hidden = state.mode !== "split";
-    document.querySelectorAll("#advGrid select").forEach((s) => { if (s.options[0]) s.options[0].textContent = `Main group (${state.main})`; });
+    document.querySelectorAll("#advGrid select").forEach((s) => { if (s.options[0]) s.options[0].textContent = state.main ? `Main group (${state.main})` : "Main group"; });
     $("optDC").checked = state.dc; $("optRem").value = state.rem;
     chips($("viewChips"), "view", ["grid", "list"], state.view, (v) => { state.view = v; render(); }, (v) => v === "grid" ? "Grid" : "List");
     $("grid").hidden = state.view !== "grid"; $("weeks").hidden = state.view !== "list";
+
+    // Nothing is shown (and nothing can be downloaded) until the student has chosen a main group and an AOH sub-group.
+    const ready = !!(state.main && state.sub) && !pending;
+    ["subCard", "actionCard", "gridCard"].forEach((id) => { $(id).hidden = !ready; });
+    $("pickHint").hidden = ready;
+    if (!ready) { $("notesCard").hidden = true; $("revChanges").textContent = ""; return; }
 
     const S = sel();
     const res = C.buildEvents(DATA, S, { dataCollection: state.dc });
@@ -796,7 +819,7 @@ const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timez
         const f = C.buildEvents(DATA, sel(), { dataCollection: false }).events.find((e) => !e.allDay);
         setLk(`Found: group ${r.group}, AOH sub-group ${r.group}${r.subs[0]}. Your first session is ${C.prettyDate(f.date)}, ${f.start}, ${f.title}. Check this against the notice board before you import the calendar.`, "ok");
       } else {
-        pending = { group: r.group, subs: r.subs }; buildAdvanced(); render();
+        pending = { group: r.group, subs: r.subs }; state.sub = ""; buildAdvanced(); render();
         setLk(`Your main group is ${r.group}. The class list does not settle whether your AOH sub-group is ${r.subs.map((x) => r.group + x).join(" or ")}. Choose the one on the notice board below; the download unlocks once you do.`, "warn");
       }
     });
@@ -809,7 +832,7 @@ const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timez
     C.splitByRotation(res.events).forEach((r) => {
       const row = el("div", "srow"); row.style.setProperty("--c", `var(--c-${r.key.toLowerCase()})`);
       const nm = el("div", "nm", r.name); nm.append(el("small", null, `${r.events.length} event${r.events.length > 1 ? "s" : ""}`));
-      const b = el("button", "primary", "Download"); b.type = "button"; b.disabled = !!pending;
+      const b = el("button", "ghost", "Download"); b.type = "button"; b.disabled = !!pending;
       b.addEventListener("click", () => { saveFile(r); });
       row.append(el("span", "dot"), nm, b);
       if (canShareFiles) { const sb = el("button", "ghost", "Share"); sb.type = "button"; sb.disabled = !!pending; sb.addEventListener("click", () => shareICS(icsFor(r), `rotation-${state.main}${state.sub}-${r.name.replace(/\s+/g, "-")}.ics`)); row.append(sb); }
@@ -875,24 +898,25 @@ const DATA = {"meta":{"semester":"9th Semester 2026/27 (2020/2021 batch)","timez
   const feedUrl = (slug) => feedBase() + "feeds/" + slug + ".ics";
   const webcalOf = (u) => u.replace(/^https?:\/\//, "webcal://");
   async function copyText(t, ok) {
-    try { await navigator.clipboard.writeText(t); $("status").textContent = ok; } catch (e) { $("status").textContent = "Copy was refused here. Long-press the link and choose Copy."; }
+    try { await navigator.clipboard.writeText(t); $("subStatus").textContent = ok; } catch (e) { $("subStatus").textContent = "Copy was refused here. Long-press the button and choose Copy link, or press and hold the link."; }
   }
   function subRow(name, slug, cssVar) {
     const u = feedUrl(slug), w = webcalOf(u);
     const row = el("div", "srow"); if (cssVar) row.style.setProperty("--c", cssVar);
     const nm = el("div", "nm", name); nm.append(el("small", null, slug + ".ics"));
     const links = el("div", "sublinks");
-    const mk = (txt, href, cls) => { const a = el("a", "lbtn" + (cls ? " " + cls : ""), txt); a.href = href; a.rel = "noopener"; a.target = "_blank"; return a; };
-    links.append(mk("Apple / phone", w, "main"), mk("Google", "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(w)),
-      mk("Outlook", "https://outlook.live.com/calendar/0/addfromweb?url=" + encodeURIComponent(u) + "&name=" + encodeURIComponent(name)));
-    const cb = el("button", "lbtn", "Copy link"); cb.type = "button"; cb.addEventListener("click", () => copyText(u, "Link copied. In your calendar app choose Add calendar, From URL, and paste it."));
+    const mk = (txt, href, cls) => { const a = el("a", "ghost" + (cls ? " " + cls : ""), txt); a.href = href; a.rel = "noopener"; a.target = "_blank"; return a; };
+    links.append(mk("Apple Calendar / iPhone", w, "main"), mk("Google Calendar", "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(w)));
+    const cb = el("button", "ghost", "Copy link"); cb.type = "button"; cb.addEventListener("click", () => copyText(u, "Link copied. In your calendar app choose Add calendar, From URL, and paste it."));
     links.append(cb);
-    row.append(cssVar ? el("span", "dot") : el("span"), nm, links);
+    if (cssVar) row.append(el("span", "dot"));
+    row.append(nm, links);
     return row;
   }
   function renderSubscribe(res, S) {
     const host = $("subRows"), intro = $("subIntro"); host.textContent = "";
-    if (!feedBase()) { intro.textContent = "Subscription links appear when this page is opened from its web address. Use Download or Share above."; return; }
+    $("androidHelp").hidden = !feedBase(); $("icsNote").hidden = !feedBase();   // both point at the web subscription, which needs a web address
+    if (!feedBase()) { intro.textContent = "Subscription links appear when this page is opened from its web address. Use Download below."; return; }
     if (pending) { intro.textContent = "Choose your sub-group above first."; return; }
     const custom = Object.keys(state.ov).length > 0;
     intro.textContent = "Your calendar app fetches the timetable from the department's page and keeps it current: if the timetable is revised, your calendar changes by itself (Google can take up to a day). " +
